@@ -591,7 +591,10 @@ html[lang="en"] .board-tile-tag { font-size: 16px; line-height: 18px; }
   .judge-grid.single .judge-name strong { font-size: 26px; }
   .turn-review { padding: 16px; }
   .turn-review-delta { font-size: 48px; }
+  #game-stage:has(#modal-layer:not([hidden])) { overflow: hidden; }
+  #modal-layer { position: fixed; inset: 0; padding: 14px; }
   #dialog, #dialog.modal-categories { width: calc(100vw - 28px); max-width: calc(100vw - 28px); max-height: calc(100dvh - 28px); }
+  .dialog-body { overflow-y: auto; overscroll-behavior: contain; }
   .modal-rules .dialog-body { display: block; overflow-y: auto; }
   .rules-item { margin-bottom: 12px; }
   .dialog-head { padding: 12px; gap: 8px; }
