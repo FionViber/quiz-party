@@ -292,8 +292,11 @@ html[lang="en"] .setup-left .rule-ticket { margin-top:24px; }
 .modal-rules .dialog-body > p { grid-column: 1 / -1; font-size: 20px; }
 .modal-rules .rules-item { margin: 0; padding: 28px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; min-height: 73px; gap: 20px; border-bottom: 2px solid var(--ink); }
+.modal-desktop-library .dialog-body { overflow-y: auto; overflow-x: hidden; }
+.modal-desktop-library .dialog-body > .row { flex-wrap: wrap; }
 .modal-desktop-library .setting-row > span { min-width: 0; overflow-wrap: anywhere; }
 .modal-desktop-library .setting-row small { display: block; overflow-wrap: anywhere; }
+.modal-desktop-library .setting-row > button { flex-shrink: 0; }
 .setting-row + .local-note { margin-top: 18px; }
 .modal-settings .dialog-body > p { margin-top: 15px; font-size: 19px; }
 .toggle { background: var(--paper); border: var(--border); min-width: 100px; height: 41px; font-weight: 800; font-size: 18px; }
