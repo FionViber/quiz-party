@@ -1,0 +1,7 @@
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+  esbuild: true
+  workerd: true
+minimumReleaseAgeExclude:
+  - electron@45.7.0

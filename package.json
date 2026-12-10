@@ -1,13 +1,19 @@
 {
   "name": "quiz-party",
-  "version": "6.2.0",
+  "version": "7.0.0",
   "private": true,
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "wrangler dev --config worker/wrangler.jsonc",
+    "desktop": "electron .",
+    "build:desktop": "node tools/build-desktop.mjs",
+    "package:desktop": "electron-builder --config private/electron-builder.json --win --x64 --dir",
     "test:online": "node --test tests/online/*.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0",
-    "esbuild": "^0.25.0"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.25.0",
+    "wrangler": "^4.0.0"
   }
 }

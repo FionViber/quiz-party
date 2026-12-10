@@ -126,7 +126,17 @@
     LANGUAGES.forEach(l=>{
       const tr=q.locales[l];
       v.locales[l]={...tr,prompt:open?(tr.openPrompt||tr.prompt):tr.prompt};
-      if (open) {v.locales[l].answer=tr.answer||tr.optionLabels?.[q.correctOptionId];delete v.locales[l].optionLabels;}
+      if (open) {
+        v.locales[l].answer=tr.answer||tr.optionLabels?.[q.correctOptionId];
+        delete v.locales[l].optionLabels;
+      } else {
+        // Choice presentations reveal the selected option label, never the
+        // short-answer/rubric metadata belonging to the open presentation.
+        v.locales[l].answer=tr.optionLabels?.[q.correctOptionId];
+        delete v.locales[l].openPrompt;
+        delete v.locales[l].acceptedAnswers;
+        delete v.locales[l].rubric;
+      }
     });
     if (open) {delete v.options;delete v.correctOptionId;}
     return v;
@@ -252,10 +262,10 @@
     const choiceAvailable = candidates.reduce((n, q) => n + (forms(q).includes('choice') ? 1 : 0), 0);
     const openAvailable = candidates.reduce((n, q) => n + (forms(q).includes('open') ? 1 : 0), 0);
     const lowLo = Math.max(lowMin, count - openAvailable), lowHi = Math.min(lowMax, choiceAvailable);
-    if (lowLo > lowHi) return {feasible: false, reason: 'Unable to satisfy the balanced 100–400 / 500–800 distribution with the available formats', choiceCount: 0, openCount: 0, adjusted: false};
+    if (lowLo > lowHi) return {feasible: false, reason: 'Unable to satisfy the required balanced 5/8–6/8 choice/open board quota with the available question formats and difficulty tiers', choiceCount: 0, openCount: 0, adjusted: false};
     const low = Math.max(lowLo, Math.min(lowHi, preferred));
     const board = balancedAssignment(candidates, low, count - low, random);
-    if (!board) return {feasible: false, reason: 'Unable to satisfy the balanced 100–400 / 500–800 distribution with the available formats', choiceCount: 0, openCount: 0, adjusted: false};
+    if (!board) return {feasible: false, reason: 'Unable to satisfy the required balanced 5/8–6/8 choice/open board quota with the available question formats and difficulty tiers', choiceCount: 0, openCount: 0, adjusted: false};
     const counts = Array(8).fill(0);
     board.forEach(slot => counts[slot.level - 1]++);
     const ideal = counts.slice(0, 4).every(x => x >= Math.floor(low / 4) && x <= Math.ceil(low / 4)) && counts.slice(4).every(x => x >= Math.floor((count - low) / 4) && x <= Math.ceil((count - low) / 4));

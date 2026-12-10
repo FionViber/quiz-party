@@ -812,6 +812,33 @@ window.NeoI18n = {
     "设置",
     "設定"
   ],
+  "localBanks": ["Local question banks", "本地题库", "本地題庫"],
+  "manageLocalBanks": ["Manage", "管理", "管理"],
+  "localBanksDesc": ["Choose local question banks for new games. A game already in progress keeps its questions.", "为新游戏选择本地题库。进行中的游戏会保留原有题目。", "為新遊戲選擇本地題庫。進行中的遊戲會保留原有題目。"],
+  "addMerge": ["Add and merge", "添加并合并", "新增並合併"],
+  "replaceBanks": ["Replace local banks", "替换本地题库", "替換本地題庫"],
+  "restoreDefault": ["Restore default", "恢复默认", "恢復預設"],
+  "noLocalBanks": ["No local files registered.", "尚未登记本地文件。", "尚未登記本地檔案。"],
+  "libraryActionFailed": ["The local-bank action failed.", "本地题库操作失败。", "本地題庫操作失敗。"],
+  "localBank": ["Local bank", "本地题库", "本地題庫"],
+  "bankLoaded": ["Loaded", "已加载", "已載入"],
+  "bankMissing": ["Missing", "缺失", "遺失"],
+  "bankInvalid": ["Invalid", "无效", "無效"],
+  "bankQuestionCount": ["{n} questions", "{n} 道题", "{n} 題"],
+  "bankTotalCount": ["Active bank: {n} questions", "当前题库：{n} 道题", "目前題庫：{n} 題"],
+  "forgetBank": ["Forget file", "忘记文件", "忘記檔案"],
+  "cancelLoad": ["Cancel loading", "取消加载", "取消載入"],
+  "refreshBanks": ["Refresh", "刷新", "重新整理"],
+  "bankLibraryTooLarge": ["Those banks are too large to use together. Try merging fewer files or restore the default bank.", "这些题库合并后过大。请减少文件，或恢复默认题库。", "這些題庫合併後過大。請減少檔案，或恢復預設題庫。"],
+  "bankFileTooLarge": ["That bank file is too large.", "该题库文件过大。", "該題庫檔案過大。"],
+  "bankQuestionLimit": ["That bank has too many questions.", "该题库题目过多。", "該題庫題目過多。"],
+  "bankInvalidJson": ["{name} is not valid JSON.", "{name} 不是有效的 JSON 文件。", "{name} 不是有效的 JSON 檔案。"],
+  "bankInvalidFormat": ["{name} is not a valid question bank.", "{name} 不是有效的题库文件。", "{name} 不是有效的題庫檔案。"],
+  "bankPathInvalid": ["{name} could not be read as a file.", "无法读取 {name} 文件。", "無法讀取 {name} 檔案。"],
+  "bankPersistenceFailed": ["The bank selection could not be saved. Try again.", "题库选择无法保存，请重试。", "題庫選擇無法儲存，請重試。"],
+  "libraryUpdated": ["Local banks updated ({n} questions).", "本地题库已更新（{n} 道题）。", "本地題庫已更新（{n} 題）。"],
+  "exportSaved": ["Saved to {path}.", "已保存到 {path}。", "已儲存到 {path}。"],
+  "balanceUnavailableMerge": ["This local-bank mix cannot meet the game balance. Choose Add and merge to include the default bank.", "当前本地题库组合无法满足游戏比例。请选择“添加并合并”以包含默认题库。", "目前本地題庫組合無法符合遊戲比例。請選擇「新增並合併」以包含預設題庫。"],
   "effects": [
     "Sound effects",
     "音效",
@@ -888,9 +915,9 @@ window.NeoI18n = {
     "跳到主要內容"
   ],
   "builtin": [
-    "Built-in question bank",
-    "内置题库",
-    "內置題庫"
+    "Default question bank",
+    "默认题库",
+    "預設題庫"
   ],
   "choosePack": [
     "Choose a question pack",

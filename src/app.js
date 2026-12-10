@@ -1,7 +1,9 @@
 /* Quiz Party: shared-screen game flow and rendering. */
 (async function () {
   'use strict';
-  const C = window.NeoCore, DICT = window.NeoI18n, audio = window.NeoAudio, Archive = window.NeoArchive, Stats = window.NeoStats, ResultsHistory = window.NeoResultsHistory, Cache = window.NeoCache, ImportErrors = window.NeoImportErrors;
+  const C = window.NeoCore, DICT = window.NeoI18n, audio = window.NeoAudio, Archive = window.NeoArchive, Stats = window.NeoStats, ResultsHistory = window.NeoResultsHistory, Cache = window.NeoCache, ImportErrors = window.NeoImportErrors, HistoricalBuiltin = window.NeoHistoricalBuiltin, BankLibrary = window.NeoBankLibrary;
+  const Desktop = window.NeoDesktop && typeof window.NeoDesktop.getLibrary === 'function' ? window.NeoDesktop : null;
+  let desktopFullscreen = false;
   const Names = window.NeoPlayerNames, Categories=window.NeoCategoryFilter, Clock=window.NeoGameClock, Motion=window.NeoMotion;
   const storageSuffix = window.NeoStorageNamespace ? '.' + window.NeoStorageNamespace : '';
   const STORAGE = 'quizparty.release.v58' + storageSuffix;
@@ -34,10 +36,16 @@
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   const reads=await Promise.allSettled([window.NeoPackStorage.read(),window.NeoPackStorage.readGamePacks()]);
   const builtins=(window.NEO_BUILTIN||[]).map(C.normalizePack);
+  let desktopLibrary = null, desktopComposite = null;
+  if (Desktop && BankLibrary) {
+    try { desktopLibrary = await Desktop.getLibrary(); desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive); }
+    catch (error) { console.error(error); desktopLibrary = {mode:'merge', entries:[]}; desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive); }
+  }
+  const historicalBuiltins=HistoricalBuiltin?.list(builtins,Archive)||[];
   const validPacks=value=>(Array.isArray(value)?value:[]).filter(p=>C.validatePack(p).length===0).map(C.normalizePack);
   const imported=[...new Map(validPacks(reads[0].status==='fulfilled'?reads[0].value:[]).map(p=>[p.id,p])).values()];
   let cachedGamePacks=validPacks(reads[1].status==='fulfilled'?reads[1].value:[]);
-  let packs = [...builtins.filter(p => !imported.some(a => a.id === p.id)), ...imported];
+  let packs = desktopComposite?.pack ? [desktopComposite.pack] : [...builtins.filter(p => !imported.some(a => a.id === p.id)), ...imported];
   const state = {
     lang: C.LANGUAGES.includes(window.NeoInitialLanguage) ? window.NeoInitialLanguage : (C.LANGUAGES.includes(saved.lang) ? saved.lang : 'zh-Hans'),
     prefs: {sfx: saved.prefs?.sfx !== false, music: saved.prefs?.music === true, reduced: saved.prefs?.reduced === true},
@@ -70,7 +78,7 @@
   } catch (_) { restoreFailed=true; }
   const $ = s => document.querySelector(s);
   const main = $('#main'), dialog = $('#dialog'), modalLayer = $('#modal-layer');
-  let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null;
+  let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null, desktopLibraryBusy=false;
   const historyFailures=new Set();
   let busyFocus;
   const tasks=window.NeoAsyncTasks.create(locked=>{
@@ -94,11 +102,7 @@
   }
   function B(action, label, cls = '', extra = '', symbol = '') { return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${symbol ? icon(symbol) : ''}${e(label)}</button>`; }
   function L(action, label, symbol = '', extra = '') { return `<button type="button" class="utility" data-action="${action}" aria-label="${e(label)}" ${extra}>${symbol ? icon(symbol) : ''}<span class="optional-label">${e(label)}</span></button>`; }
-  function knownPacks(){return [...builtins,...packs,...cachedGamePacks];}
-  function isBuiltin(pack){
-    const wanted=Cache.packIdentity(pack,Archive);
-    return builtins.some(p=>{const x=Cache.packIdentity(p,Archive);return x.id===wanted.id&&x.version===wanted.version&&x.schemaVersion===wanted.schemaVersion&&x.fingerprint===wanted.fingerprint;});
-  }
+  function knownPacks(){return [...builtins,...packs,...cachedGamePacks,...historicalBuiltins];}
   function busy(){return moving||modalClosing||tasks.busy;}
   function syncInteractivity(){
     const locked=tasks.busy||modalClosing;
@@ -136,7 +140,7 @@
         <div class="locale-switch" aria-label="${e(t('uiLanguage'))}">${C.LANGUAGES.map(l=>`<button data-action="lang" data-lang="${l}" lang="${l}" aria-pressed="${state.lang===l}" aria-label="${e(LANG_NAMES[l])}">${SHORT_NAMES[l]}</button>`).join('')}</div>
         ${L('library',t('library'),'book')}${L('rules',t('rules'),'help')}
         <button class="utility icon-only" data-action="settings" aria-label="${e(t('settings'))}" data-tooltip="${e(t('settings'))}">${icon('settings')}</button>
-        <button class="utility icon-only" data-action="fullscreen" aria-label="${e(t(document.fullscreenElement?'exitFull':'full'))}" data-tooltip="${e(t(document.fullscreenElement?'exitFull':'full'))}">${icon('fullscreen')}</button>
+        <button class="utility icon-only" data-action="fullscreen" aria-label="${e(t((Desktop?desktopFullscreen:!!document.fullscreenElement)?'exitFull':'full'))}" data-tooltip="${e(t((Desktop?desktopFullscreen:!!document.fullscreenElement)?'exitFull':'full'))}">${icon('fullscreen')}</button>
       </nav></div>`;
     document.documentElement.lang = state.lang;
     document.documentElement.dataset.reduced = String(state.prefs.reduced);
@@ -255,7 +259,13 @@
     </section>
     <div class="home-actions"><div class="row">${B('import-save',t('importSave'),'small','','upload')}${B('export-save',t('exportSave'),'small',g?'':'disabled','download')}${B('results-history',t('resultsHistoryCount',{n:state.resultsHistory.length}),'small','','trophy')}</div>${g&&!g.finished?`<div class="resume-inline"><span>${e(t(g.mode))} · ${e(t('completed',{n:activeHistory(g).length}))}</span>${B('resume',t('resume'),'primary small','','arrow')}</div>`:g?.finished?`<div class="resume-inline">${B('resume',t('viewResults'),'small','','trophy')}</div>`:''}</div>`;
   }
-  function packTitle(pack) { return builtins.some(p=>p.id===pack.id)?t('builtin'):(pack.title?.[state.lang]||pack.id); }
+  function packTitle(pack) {
+    if (!Desktop) return builtins.some(p=>p.id===pack.id) ? t('builtin') : (pack.title?.[state.lang]||pack.id);
+    const compositeTitle=desktopComposite?.pack?.title?.[state.lang];
+    if (compositeTitle && pack.title?.[state.lang]===compositeTitle) return pack.title[state.lang];
+    if ([...builtins,...historicalBuiltins].some(p=>p.id===pack.id&&p.version===pack.version&&Archive.fingerprint(p)===Archive.fingerprint(pack))) return t('builtin');
+    return pack.title?.[state.lang]||pack.id;
+  }
   function participationKey(mode,q) {
     if(mode==='turns')return 'participationTurns';
     return C.isCollective(mode,q)?'participationAll':'participationBuzz';
@@ -308,7 +318,7 @@
   function balancePreview(plan,count) {
     const content=plan.feasible?
       `<div class="balance-levels">${plan.counts.map((n,i)=>`<div class="balance-level" data-level="${i+1}" data-count="${n}"><small>${e(t(i<4?'tileChoice':'tileOpen'))}</small><strong>${tierPoints(getPack(),i+1)}</strong><span>× ${n}</span></div>`).join('')}</div><p>${e(t('balanceRatio',{percent:Math.round(plan.choiceCount/count*1000)/10}))}</p>`:
-      `<p class="balance-warning" role="status">${e(t(!selectedCategories().length?'noCategories':'balanceUnavailable'))}</p>`;
+      `<p class="balance-warning" role="status">${e(t(!selectedCategories().length?'noCategories':Desktop&&desktopLibrary?.mode==='replace'?'balanceUnavailableMerge':'balanceUnavailable'))}</p>`;
     return `<section class="setup-balance" aria-label="${e(t('balanceTitle'))}"><h2>${e(t('balanceTitle'))}</h2>${content}</section>`;
   }
   function setupView() {
@@ -351,7 +361,7 @@
     const pickerIndex=activeHistory(g).length%g.players.length;
     return `<div class="page-top"><div><h1>${e(t('boardTitle'))}</h1></div><div class="row"><span class="tag yellow">${e(t(g.mode))}</span>${B('finish',t('finish'),'small','','flag')}</div></div>${scoresStrip()}
       <div class="board-toolbar"><div class="row"><span class="tag black">${e(t('questionPicker',{name:g.players[g.mode==='turns'?C.currentPlayer(g):pickerIndex]}))}</span></div><span class="kicker">${state.lang==='en'?'100 / 200 / 300 / 400':'100、200、300、400'} ${e(t('points'))} · ${e(t('tileChoice'))} / ${(g.pack.schemaVersion===3?[200,400,600,800]:[500,600,700,800]).join(state.lang==='en'?' / ':'、')} ${e(t('points'))} · ${e(t('tileOpen'))}</span></div>
-      <section class="board-fixed-grid" role="group" aria-label="${e(t('boardTitle'))}">${cards||`<div class="board-empty">${e(t('noMatches'))}</div>`}</section>
+      <section class="board-fixed-grid" style="--board-rows:${Math.max(1,Math.ceil(Math.min(BOARD_PAGE_SIZE,visible.length-begin)/8))}" role="group" aria-label="${e(t('boardTitle'))}">${cards||`<div class="board-empty">${e(t('noMatches'))}</div>`}</section>
       <div class="board-footer"><span>${e(packTitle(g.pack))}</span>${pager||`<span class="board-keyboard-help">${e(t(state.boardCursor?'boardKeys':'boardKeysEmpty'))}</span>`}<span>${e(t('roundProgress',{n:activeHistory(g).length,total:g.questionTarget||g.board.length}))}</span></div>`;
   }
 
@@ -463,6 +473,7 @@
   }
 
   function googleLink(q, fixedKey=false) {
+    if (Desktop) return '';
     return `<a class="btn small" ${fixedKey?'data-key-preferred="Digit7"':''} href="${e(C.googleURL(q,state.lang))}" target="_blank" rel="noopener noreferrer">${icon('search')}${e(t('google'))}</a>`;
   }
   function tools(q,packId) {
@@ -495,7 +506,7 @@
       ${!reveal?optionsView(q,cur,selectable,false):''}
       ${reveal?tripleAnswer(q):''}
       ${cur.phase==='judge'?judgmentView(q,cur):''}${cur.phase==='scored'?scoredView(q,cur):''}</div>
-      <div class="question-bottom"><span class="hint">${e(t(C.wrongCost(g.mode,q,g.rulesVersion)>0?'racePenalty':'noPenalty',{p:q.points,h:C.wrongCost(g.mode,q,g.rulesVersion)}))}</span><div class="row">${reveal&&q.type==='choice'?B('inspect',t('viewOptions'),'small',`data-qid="${e(q.id)}" data-pack="${e(g.pack.id)}"`,'card'):''}${(cur.phase==='answer'||cur.phase==='judge'||cur.phase==='scored')?B('void-question',t('voidQuestion'),'small','','cross'):''}${cur.phase==='answer'?B('reveal',t(g.rulesVersion>=5&&all?(cur.collectiveReady?'reveal':'readyToReveal'):'reveal'),'primary',(!all&&(cur.answerer===null||(q.type==='choice'&&!cur.selected)))?'disabled':'','eye'):cur.phase==='judge'?B('commit',t('commit'),'primary',canCommit()?'':'disabled','check'):`${canEditJudgment(g,q,cur)?B('edit',t('editJudgment'),'small','','refresh'):''}${B('next',t('next'),'primary','','arrow')}`}</div></div>`;
+      <div class="question-bottom"><span class="hint">${e(t(C.wrongCost(g.mode,q,g.rulesVersion)>0?'racePenalty':'noPenalty',{p:q.points,h:C.wrongCost(g.mode,q,g.rulesVersion)}))}</span><div class="row">${reveal&&q.type==='choice'?B('inspect',t('viewOptions'),'small',`data-qid="${e(q.id)}" data-pack="${e(g.pack.id)}"`,'card'):''}${(cur.phase==='answer'||cur.phase==='judge'||cur.phase==='scored')?B('void-question',t('voidQuestion'),'small','','cross'):''}${cur.phase==='answer'?B('reveal',t(g.rulesVersion>=5&&all?(cur.collectiveReady?'reveal':'readyToReveal'):'reveal'),'primary',revealBlock(g,q,cur)?'disabled':'','eye'):cur.phase==='judge'?B('commit',t('commit'),'primary',canCommit()?'':'disabled','check'):`${canEditJudgment(g,q,cur)?B('edit',t('editJudgment'),'small','','refresh'):''}${B('next',t('next'),'primary','','arrow')}`}</div></div>`;
   }
 
   function targets() {
@@ -581,6 +592,38 @@
     dialog.querySelector('button,a,input')?.focus({preventScroll:true});
     void Motion.play(dialog,[{transform:'translateY(22px)'},{transform:'translateY(0)'}],{duration:180,reduced:reduced()});
   }
+  function desktopLibrarySummary() {
+    const status = entry => t(entry.status === 'loaded' ? 'bankLoaded' : entry.status === 'missing' ? 'bankMissing' : 'bankInvalid');
+    return (desktopLibrary?.entries || []).map(entry => `<div class="setting-row"><span><strong>${e(entry.name || entry.id || t('localBank'))}</strong><small>${e(status(entry))}${entry.pack?.questions ? ' · ' + e(t('bankQuestionCount',{n:entry.pack.questions.length})) : ''}${entry.path ? ' · ' + e(entry.path) : ''}</small></span>${B('desktop-remove',entry.status==='loaded'?t('forgetBank'):t('cancelLoad'),'small',`data-bank-id="${e(entry.id)}"`,'cross')}</div>`).join('');
+  }
+  async function updateDesktopLibrary(next) {
+    desktopLibrary = next; desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive);
+    if (desktopComposite.pack) { packs = [desktopComposite.pack]; state.activePack = desktopComposite.pack.id; state.setup.questionCount = normalizeRoundChoice(desktopComposite.pack, state.setup.questionCount); }
+    refresh(); toast(t('libraryUpdated',{n:desktopComposite?.pack?.questions?.length||0}), 5000);
+  }
+  async function selectDesktopBanks(mode) {
+    if (desktopLibraryBusy) return;
+    desktopLibraryBusy=true;
+    try {
+      const result = await Desktop.selectBanks(mode, state.lang);
+      if (result?.rejected?.length) { const rejected=result.rejected[0], error=rejected.error||{}; toast(t(desktopBankErrorKey(error.code),{name:rejected.name||rejected.path||error.name||t('localBank')}), 7000); return; }
+      if (!result?.cancelled && result?.library) await updateDesktopLibrary(result.library);
+    } catch (error) {
+      console.error(error);
+      const code = error?.code || error?.details?.[0]?.code;
+      toast(t(desktopBankErrorKey(code),{name:error?.details?.[0]?.name||''}), 7000);
+    } finally { desktopLibraryBusy=false; }
+  }
+  function desktopBankErrorKey(code) {
+    return code==='library-limit'?'bankLibraryTooLarge':code==='file-size'?'bankFileTooLarge':code==='question-limit'?'bankQuestionLimit':code==='persistence-failed'?'bankPersistenceFailed':code==='invalid-json'?'bankInvalidJson':code==='schema-version'||code==='invalid-bank'?'bankInvalidFormat':code==='path'||code==='not-file'?'bankPathInvalid':'libraryActionFailed';
+  }
+  async function runDesktopLibraryAction(work) {
+    if (desktopLibraryBusy) return;
+    desktopLibraryBusy=true;
+    try { await work(); }
+    catch (error) { console.error(error); const code=error?.code; toast(t(code==='persistence-failed'?'bankPersistenceFailed':'libraryActionFailed'),7000); }
+    finally { desktopLibraryBusy=false; }
+  }
   function closeModal(immediate=false){
     if(!state.modal&&!modalClosing)return;
     tasks.invalidate();const revision=++modalRevision,previousFocus=lastFocus;
@@ -614,8 +657,9 @@
       if(total>1)actions=modalPages(m,total);
     }
     if(m.type==='settings') {
-      title=t('settingsTitle');actions=`<a class="btn small" href="README.html#${state.lang.toLowerCase()}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>`;
+      title=t('settingsTitle');const aboutAnchor=Desktop?(state.lang==='en'?'en':state.lang==='zh-Hant'?'tc':'sc'):state.lang.toLowerCase();actions=`<a class="btn small" href="README.html#${aboutAnchor}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>${Desktop?`<div class="setting-row"><strong>${e(t('localBanks'))}</strong>${B('local-banks',t('manageLocalBanks'),'small','','book')}</div>`:''}`;
     }
+    if(m.type==='desktop-library') { title=t('localBanks'); body=`<p>${e(t('localBanksDesc'))}</p><div class="row">${B('desktop-merge',t('addMerge'),'primary small','','upload')}${B('desktop-replace',t('replaceBanks'),'small','','upload')}${B('desktop-refresh',t('refreshBanks'),'small','','refresh')}${B('desktop-reset',t('restoreDefault'),'small','','refresh')}</div><p>${e(t('bankTotalCount',{n:desktopComposite?.pack?.questions?.length||0}))}</p>${desktopLibrarySummary()||`<p>${e(t('noLocalBanks'))}</p>`}`; actions=B('close-modal',t('close')); }
     if(m.type==='hide') {
       const q=findQuestion(m.packId,m.qid);title=t('deleteTitle');body=`<p>${e(t('deleteDesc'))}</p><div class="dialog-question-preview">${q?triplePrompt(q,true):''}</div>`;
       actions=B('close-modal',t('cancel'),'')+B('confirm-hide',t('deleteConfirm'),'danger','','eye');
@@ -668,7 +712,7 @@
     const pack=getPack(),count=normalizeRoundChoice(pack,state.setup.questionCount);
     if(count<1||(state.setup.mode!=='turns'&&count<12)){toast(t('needTwelve'));return;}
     const plan=roundPlan(pack,count);
-    if(!plan.feasible){toast(t('balanceUnavailable'),7000);return;}
+    if(!plan.feasible){toast(t(Desktop && desktopLibrary?.mode==='replace' ? 'balanceUnavailableMerge' : 'balanceUnavailable'),7000);return;}
     const players=state.setup.names.slice(0,state.setup.count).map((n,i)=>Names.normalize(n,true)||t('player',{n:i+1}));
     const nameKeys=new Set(),duplicate=players.find(name=>{const key=Names.normalize(name,true).normalize('NFC').toLocaleLowerCase();if(nameKeys.has(key))return true;nameKeys.add(key);return false;});
     if(duplicate){toast(t('duplicateNames'),6000);return;}
@@ -686,16 +730,21 @@
   function revealAnswer() {
     const g=state.game,q=currentQ(),cur=g.current;
     if(cur.phase!=='answer')return;
-    const lockingRace=C.isRace(g.mode,q)&&g.rulesVersion>=5;
+    const blocked=revealBlock(g,q,cur);
+    if(blocked){toast(t(blocked));return;}
     if(g.rulesVersion>=5&&C.isCollective(g.mode,q)&&!cur.collectiveReady){cur.collectiveReady=true;refresh();return;}
     if(!C.isCollective(g.mode,q)) {
-      if(!Number.isInteger(cur.answerer)){toast(t('pickFirst'));return;}
-      if(lockingRace&&!cur.answererLocked){toast(t('lockAnswererFirst'));return;}
-      if(q.type==='choice'&&!cur.selected){toast(t('optionFirst'));return;}
       if(q.type==='choice')cur.judgments[cur.answerer]=cur.selected===q.correctOptionId;
     }
     cur.phase='judge';audio.play('reveal');refresh();
 
+  }
+  function revealBlock(game,question,current) {
+    if(C.isCollective(game.mode,question))return null;
+    if(!Number.isInteger(current.answerer)||current.answerer<0||current.answerer>=game.players.length)return 'pickFirst';
+    if(game.rulesVersion>=5&&C.isRace(game.mode,question)&&!current.answererLocked)return 'lockAnswererFirst';
+    if(question.type==='choice'&&!question.options.includes(current.selected))return 'optionFirst';
+    return null;
   }
   function commitScore() {
     const g=state.game,cur=g.current,q=currentQ();if(cur.phase!=='judge'||!canCommit())return;
@@ -752,15 +801,21 @@
   function restoreQuestion(packId,qid) {
     delete state.hidden[C.key(packId,qid)];closeModal(true);refresh();toast(t('restored'));
   }
+  async function saveDesktopExport(blob,name) {
+    const bytes=new Uint8Array(await blob.arrayBuffer());
+    const result=await Desktop.saveExport({name,bytes});
+    toast(t('exportSaved',{path:result.path}),6000);
+    return result;
+  }
   function downloadJSON(data,name) {
-    const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json;charset=utf-8'});
+    const blob=new Blob([JSON.stringify(data,null,Array.isArray(data?.questions)?0:2)+'\n'],{type:'application/json;charset=utf-8'});
+    if(typeof Desktop!=='undefined'&&Desktop) return saveDesktopExport(blob,name);
     if(window.NeoDownload)return window.NeoDownload(blob,name);
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   async function retainGamePack(pack){
-    if(isBuiltin(pack))return true;
-    const previous=state.game?.pack&&!isBuiltin(state.game.pack)?state.game.pack:null;
+    const previous=state.game?.pack&&Cache.packIdentity(state.game.pack,Archive).fingerprint!==Cache.packIdentity(pack,Archive).fingerprint?state.game.pack:null;
     try{await window.NeoPackStorage.writeGamePack(pack,previous);cachedGamePacks=previous?[pack,previous]:[pack];return true;}
     catch(error){openModal({type:'error',errors:[{path:packTitle(pack),...ImportErrors.resolveImportError(error,'pack')}]});return false;}
   }
@@ -834,8 +889,14 @@
     if(a==='question-count'){state.setup.questionCount=normalizeRoundChoice(getPack(),normalizeRoundChoice(getPack(),state.setup.questionCount)+Number(target.dataset.delta));return refresh();}
     if(a==='start')return startGame();
     if(a==='rules'||a==='settings')return openModal({type:a});
+    if(a==='local-banks')return openModal({type:'desktop-library'});
+    if(a==='desktop-merge')return selectDesktopBanks('merge');
+    if(a==='desktop-replace')return selectDesktopBanks('replace');
+    if(a==='desktop-refresh')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.getLibrary()));
+    if(a==='desktop-reset')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.resetBanks()));
+    if(a==='desktop-remove')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.removeBank(target.dataset.bankId)));
     if(a==='setting'){const key=target.dataset.setting;state.prefs[key]=!state.prefs[key];audio.configure(state.prefs);return refresh();}
-    if(a==='fullscreen') {try {if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast(t('noFullscreen'));}catch(_){toast(t('noFullscreen'));}return;}
+    if(a==='fullscreen') {try {if(Desktop){desktopFullscreen=!!(await Desktop.toggleFullscreen());header();syncKeyboard();}else if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast(t('noFullscreen'));}catch(_){toast(t('noFullscreen'));}return;}
     if(a==='home') {if(g&&!g.finished&&['board','question'].includes(state.view))return confirmModal('homeConfirm','homeDesc',()=>go('home'),false,'confirmReturnHome');return go('home');}
     if(a==='resume'){state.resultHistoryId=null;return go(g?.finished?'results':g?.current?'question':'board');}
     if(a==='replay'){const pack=packs.find(p=>p.id===g.pack.id);if(pack)state.activePack=pack.id;state.setup.mode=g.mode;state.setup.count=g.players.length;state.setup.names=[...g.players,...Array(8-g.players.length).fill('')];state.setup.questionCount=normalizeRoundChoice(getPack(),g.questionTarget||g.board.length);return go('setup');}
@@ -887,7 +948,7 @@
     if(a==='restore')return restoreQuestion(target.dataset.pack,target.dataset.qid);
     if(a==='close-modal')return closeModal();
     if(a==='modal-confirm'&&state.modal?.type==='confirm'){const cb=state.modal.callback;closeModal(true);return cb();}
-    if(a==='import'){$('#pack-input').click();return;}
+    if(a==='import'){if(Desktop)return selectDesktopBanks('merge');$('#pack-input').click();return;}
     if(a==='export-pack'){const p=clone(getPack());return downloadJSON(p,builtins.some(b=>b.id===p.id)?'question-bank.json':p.id+'.json');}
     if(a==='export-deletions')return downloadJSON({schemaVersion:1,kind:'partyquiz-hidden',exportedAt:new Date().toISOString(),hidden:Object.values(state.hidden)},'question-hidden.json');
     if(a==='import-deletions'){$('#deletions-input').click();return;}
@@ -897,7 +958,7 @@
     }
     if(a==='import-save'){$('#save-input').click();return;}
     if(a==='export-results')return tasks.run(async()=>{
-      try{await window.NeoResultsExport.downloadElementPng($('#game-stage'),`quiz-party-results-${Date.now()}.png`);}
+      try{const name=`quiz-party-results-${Date.now()}.png`;if(Desktop)await saveDesktopExport(await window.NeoResultsExport.renderElementToPng($('#game-stage')),name);else await window.NeoResultsExport.downloadElementPng($('#game-stage'),name);}
       catch(err){console.error(err);toast(t('resultsExportFailed'),6000);}
     });
   }

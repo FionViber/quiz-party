@@ -8,6 +8,7 @@
   let envelope = null;
   let envelopePromise = null;
   let offlineFrame = null;
+  let offlineObserver = null;
   const MAX_ENCODED_PAYLOAD = Math.ceil((64 * 1024 * 1024) / 3) * 4;
   const timerSet = root.setTimeout || (typeof setTimeout === 'function' ? setTimeout : null);
   const timerClear = root.clearTimeout || (typeof clearTimeout === 'function' ? clearTimeout : null);
@@ -219,6 +220,10 @@
   }
 
   function executeAdmin(clear) {
+    if (clear?.kind === 'offline-only' && typeof clear.offlineHtml === 'string') {
+      root.QuizAdmin = Object.freeze({ offlineOnly: true });
+      return;
+    }
     if (!clear || typeof clear.adminScript !== 'string')
       throw new Error('Administrator module is incomplete');
     const run = new Function('window', clear.adminScript);
@@ -292,7 +297,7 @@
     delete root.QuizAdmin;
   }
 
-  function openOffline({ language: initialLanguage } = {}) {
+  function openOffline({ language: initialLanguage, standalone = false } = {}) {
     if (!payload || typeof payload.offlineHtml !== 'string')
       throw new Error('Administrator mode is locked');
     if (offlineFrame) return offlineFrame;
@@ -317,18 +322,24 @@
     frame.allowFullscreen = true;
     frame.className = 'quiz-offline-frame';
     frame.title = 'Quiz Party offline mode';
-    frame.style.cssText = 'display:block;width:100%;height:calc(100% - 54px);border:0;flex:1;';
+    frame.style.cssText = 'display:block;width:100%;height:' + (standalone ? '100%' : 'calc(100% - 54px)') + ';border:0;flex:1;';
     const initialSettings = { NeoStorageNamespace: namespace };
     if (['en', 'zh-Hans', 'zh-Hant'].includes(initialLanguage))
       initialSettings.NeoInitialLanguage = initialLanguage;
+    const nonce = root.QuizConfig?.scriptNonce;
+    if (nonce !== undefined && !/^[A-Za-z0-9_-]{16,80}$/.test(nonce)) throw new Error('Invalid script nonce');
     frame.srcdoc = payload.offlineHtml.replace(
       '</head>',
-      '<script>Object.assign(window,' +
+      '<script' + (nonce ? ' nonce="' + nonce + '"' : '') + '>Object.assign(window,' +
         JSON.stringify(initialSettings) +
-        ');window.NeoDownload=function(blob,name){return parent.QuizApp.download(blob,name);};</script></head>'
+        ');window.NeoDownload=function(blob,name){return parent.QuizApp.download(blob,name);};' +
+        (standalone && root.QuizDesktopRuntime ? 'window.NeoDesktop=parent.QuizDesktopRuntime;' : '') +
+        '</script></head>'
     );
     const closeOffline = () => {
       if (offlineFrame !== frame) return;
+      offlineObserver?.disconnect();
+      offlineObserver = null;
       const doc = frame.contentDocument;
       const finalLanguage = doc?.getElementById?.('main')?.childElementCount
         ? doc.documentElement.lang
@@ -341,13 +352,15 @@
     };
     close.addEventListener('click', closeOffline);
     bar.append(close);
-    container.append(bar, frame);
+    if (!standalone) container.append(bar);
+    container.append(frame);
     const application = document.getElementById?.('quiz-online');
     const previousInert = application?.inert || false;
     if (application) application.inert = true;
     document.body.append(container);
     container.addEventListener('keydown', (event) => {
       if (
+        !standalone &&
         event.code === 'Backquote' &&
         !event.repeat &&
         !event.target?.matches?.('input,textarea,select,[contenteditable="true"]')
@@ -362,6 +375,7 @@
       if (!doc || attachedDocuments.has(doc)) return;
       attachedDocuments.add(doc);
       doc.addEventListener('keydown', (event) => {
+        if (standalone) return;
         if (event.code !== 'Backquote' || event.repeat) return;
         const target = event.target;
         if (target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
@@ -392,7 +406,9 @@
         close.textContent = label + ' [ ' + String.fromCharCode(96) + ' ]';
       };
       if (root.MutationObserver) {
+        offlineObserver?.disconnect();
         const observer = new root.MutationObserver(reportLanguage);
+        offlineObserver = observer;
         observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
       }
       reportLanguage();

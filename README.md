@@ -18,6 +18,10 @@
 
 手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”，单机解锁不依赖房间服务。
 
+### Windows 离线版
+
+Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后运行应用程序，输入游戏密码并选择界面语言。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。
+
 ### 单机步骤
 
 #### 一起回答
@@ -135,6 +139,10 @@ Multiple-choice questions are worth 100, 200, 300 or 400 points. Short answers a
 To use the release package, unzip it and open index.html. Offline mode runs locally. The online button opens the website.
 
 Phones and tablets work in portrait or landscape, showing questions in the selected language. Administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. Offline unlock does not depend on the room service.
+
+### Windows offline edition
+
+The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, run the application, enter the game password and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.
 
 ### Offline steps
 

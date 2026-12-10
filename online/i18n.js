@@ -453,7 +453,7 @@
     roundResults: ['Scores updated!', '分数已更新！', '分數已更新！'],
     scoreTrend: ['Score progression', '分数走势', '分數走勢'],
     correctCount: ['Correct answers', '答对题数', '答對題數'],
-    builtin: ['Built-in question bank', '内置题库', '內建題庫'],
+    builtin: ['Default question bank', '默认题库', '預設題庫'],
     scoredCount: [
       '{n} of {total} questions scored',
       '已计分 {n} / {total} 题',

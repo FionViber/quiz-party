@@ -60,6 +60,7 @@ SOURCE_ROOT = {
     ".gitignore",
     "package.json",
     "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
 }
 FORBIDDEN_PARTS = {
     ".git",
@@ -68,6 +69,9 @@ FORBIDDEN_PARTS = {
     "__pycache__",
     "private",
     "tests",
+    "cache",
+    "history",
+    "credentials",
 }
 SENSITIVE_SUFFIXES = {
     ".map",
@@ -234,11 +238,11 @@ def source_allowed(rel: str) -> bool:
             or parts[-1] in {"admin-public-jwk.json"}
             or parts[-1].startswith("wrangler.") and parts[-1].endswith(".jsonc")
         )
-    return top in {"src", "online", "assets", "data", "docs"} or rel in SOURCE_ROOT
+    return top in {"src", "online", "assets", "data", "docs", "desktop"} or rel in SOURCE_ROOT
 
 
 def stage_source(stage: Path) -> None:
-    tops = ("src", "online", "assets", "data", "docs", "tools", "worker")
+    tops = ("src", "online", "assets", "data", "docs", "desktop", "tools", "worker")
     for top in tops:
         base = SOURCE / top
         for current, dirs, files in os.walk(base):
