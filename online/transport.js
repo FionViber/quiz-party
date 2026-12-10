@@ -142,7 +142,7 @@
         transmit(item);
       }
     }
-    async function open() {
+    async function openSocket() {
       if (stopped) return;
       const run = ++generation;
       clearInterval(heartbeat);
@@ -253,6 +253,18 @@
           onError(e.code);
         } else retry();
       }
+    }
+    let opening = null;
+    function open() {
+      if (stopped) return;
+      if (opening) return opening;
+      const openingGeneration = generation;
+      opening = openSocket().finally(() => {
+        opening = null;
+        if (!stopped && openingGeneration !== generation && (!socket || socket.readyState !== WebSocket.OPEN))
+          retry();
+      });
+      return opening;
     }
     function online() {
       if (!stopped && (!socket || socket.readyState !== WebSocket.OPEN)) {
