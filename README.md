@@ -8,7 +8,7 @@
 
 ### 开始前
 
-单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。创建房间和进入单机模式需要管理员解锁。
+单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。浏览器创建房间和进入网页单机模式需要管理员解锁；Windows 独立版直接打开即可。
 
 开局前确认名单。名字最多 12 个字符，不能重名。开局后名单锁定。迟到者参加下一局。主持人可以参赛，也可以只负责选题、发题、判分和管理。
 
@@ -16,11 +16,11 @@
 
 成品包解压后打开 index.html，单机模式在本地运行。联机入口会打开在线网站。
 
-手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”，单机解锁不依赖房间服务。
+手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。网页管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”；Windows 独立版不需要解锁或网络。
 
 ### Windows 离线版
 
-Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后运行应用程序，输入游戏密码并选择界面语言。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。
+Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后直接打开 Quiz Party.exe，选择界面语言即可开始。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。
 
 ### 单机步骤
 
@@ -130,7 +130,7 @@ Windows 版完全离线运行，不创建房间，也不需要网络。解压发
 
 ### Before you start
 
-Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. Administrator access is required to create a room or enter offline mode.
+Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. The browser application requires administrator access to create a room or enter web offline mode; the standalone Windows edition opens directly.
 
 Agree on the list first. Names must be unique and no longer than 12 characters. The list locks when the game starts. Late arrivals play next game. The host may play or only operate the game.
 
@@ -138,11 +138,11 @@ Multiple-choice questions are worth 100, 200, 300 or 400 points. Short answers a
 
 To use the release package, unzip it and open index.html. Offline mode runs locally. The online button opens the website.
 
-Phones and tablets work in portrait or landscape, showing questions in the selected language. Administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. Offline unlock does not depend on the room service.
+Phones and tablets work in portrait or landscape, showing questions in the selected language. Web administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. The standalone Windows edition needs neither unlock nor a network connection.
 
 ### Windows offline edition
 
-The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, run the application, enter the game password and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.
+The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, open Quiz Party.exe directly and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.
 
 ### Offline steps
 
@@ -234,7 +234,7 @@ Page encryption is based on [PageCrypt](https://github.com/FionViber/pagecrypt).
 
 ### 開始前
 
-單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。建立房間與進入單機模式需要管理員解鎖。
+單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。瀏覽器建立房間與進入網頁單機模式需要管理員解鎖；Windows 獨立版直接開啟即可。
 
 開始前確認名單。名字最多 12 個字元，不能重複。開始後名單鎖定。遲到者參加下一局。主持人可以參賽，也可以只負責操作。
 
@@ -242,7 +242,11 @@ Page encryption is based on [PageCrypt](https://github.com/FionViber/pagecrypt).
 
 成品包解壓縮後開啟 index.html，單機模式在本機執行。連線入口會開啟網站。
 
-手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」，單機解鎖不依賴房間服務。
+手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。網頁管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」；Windows 獨立版不需要解鎖或網絡。
+
+### Windows 離線版
+
+Windows 版完全離線執行，不建立房間，也不需要網絡。解壓發佈包後直接開啟 Quiz Party.exe，選擇介面語言即可開始。設定中的本機題庫可以新增、合併、替換或恢復預設題庫；題庫檔案只保存在本機。替換題庫只影響下一局，進行中的遊戲會繼續使用原有題目。
 
 ### 單機步驟
 

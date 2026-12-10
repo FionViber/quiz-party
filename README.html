@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quiz Party · 问答派对</title><style>@font-face{font-family:SourceHan;src:url(assets/fonts/SourceHanSansSC-VF.ttf.woff2)}*{box-sizing:border-box}body{margin:0;background:#f5f0e6;color:#000;font:18px/1.7 SourceHan,sans-serif}main{max-width:1000px;margin:32px auto;padding:32px;border:3px solid #000;box-shadow:6px 6px #000;background:white}header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}h1{font-size:32px;margin:0}nav{display:flex;flex-wrap:wrap;gap:10px}a{color:inherit}nav a,.home{padding:6px 12px;border:2px solid #000;text-decoration:none;font-weight:800}nav a[aria-current=true]{background:#ffeb3b}h2{margin:30px 0 12px;font-size:26px}p{margin:12px 0}kbd{font-size:12px;border:1px solid;padding:1px 4px}section[hidden]{display:none}@media(max-width:700px){main{margin:16px;padding:22px}body{font-size:17px}h1{font-size:26px}}</style></head><body><main><header><h1>Quiz Party · 问答派对</h1><a class="home" href="index.html">← <kbd>Q</kbd></a></header><nav aria-label="Language"><a href="#zh-hans">简体中文 <kbd>1</kbd></a><a href="#en">English <kbd>2</kbd></a><a href="#zh-hant">繁體中文 <kbd>3</kbd></a></nav><section id="zh-hans" lang="zh-Hans"><h2>开始前</h2>
-<p>单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。创建房间和进入单机模式需要管理员解锁。</p>
+<p>单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。浏览器创建房间和进入网页单机模式需要管理员解锁；Windows 独立版直接打开即可。</p>
 <p>开局前确认名单。名字最多 12 个字符，不能重名。开局后名单锁定。迟到者参加下一局。主持人可以参赛，也可以只负责选题、发题、判分和管理。</p>
 <p>选择题为 100、200、300、400 分，简答题为 200、400、600、800 分。每局最多 96 题，轮流模式会调整为完整轮次。</p>
 <p>成品包解压后打开 index.html，单机模式在本地运行。联机入口会打开在线网站。</p>
-<p>手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”，单机解锁不依赖房间服务。</p>
+<p>手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。网页管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”；Windows 独立版不需要解锁或网络。</p>
 <h2>Windows 离线版</h2>
-<p>Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后运行应用程序，输入游戏密码并选择界面语言。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。</p>
+<p>Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后直接打开 Quiz Party.exe，选择界面语言即可开始。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。</p>
 <h2>单机步骤</h2>
 <h3>一起回答</h3>
 <ol><li value="1">选择“一起回答”。</li><li value="2">选择题出现后，大家私下在纸上写选项，或把表示选项的手势藏好，准备后同时亮出。</li><li value="3">操作者确认准备好，大家同时亮出。</li><li value="4">操作者揭晓答案，逐人判分并确认积分。</li><li value="5">简答题先读题，大家示意后确认抢答者。只有无法分清先后时才按界面优先序处理平手。确认前认错人可以改，确认后不能改。选定玩家作最终回答，再揭晓和判分。</li><li value="6">无人抢答得 0 分。已锁定的抢答者放弃或答错，按简答题规则扣半分。</li></ol>
@@ -37,13 +37,13 @@
 <p><a href="docs/题库来源与许可.txt">题库来源与许可</a> · <a href="assets/fonts/LICENSE.txt">思源黑体许可</a> · <a href="src/vendor/html2canvas.LICENSE">html2canvas 许可</a> · <a href="docs/PageCrypt-LICENSE.txt">PageCrypt 许可</a></p>
 <p>页面加密参考 <a href="https://github.com/FionViber/pagecrypt">PageCrypt</a>。</p></section>
 <section id="en" lang="en"><h2>Before you start</h2>
-<p>Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. Administrator access is required to create a room or enter offline mode.</p>
+<p>Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. The browser application requires administrator access to create a room or enter web offline mode; the standalone Windows edition opens directly.</p>
 <p>Agree on the list first. Names must be unique and no longer than 12 characters. The list locks when the game starts. Late arrivals play next game. The host may play or only operate the game.</p>
 <p>Multiple-choice questions are worth 100, 200, 300 or 400 points. Short answers are worth 200, 400, 600 or 800. A game has at most 96 questions. Turn-based games use complete cycles.</p>
 <p>To use the release package, unzip it and open index.html. Offline mode runs locally. The online button opens the website.</p>
-<p>Phones and tablets work in portrait or landscape, showing questions in the selected language. Administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. Offline unlock does not depend on the room service.</p>
+<p>Phones and tablets work in portrait or landscape, showing questions in the selected language. Web administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. The standalone Windows edition needs neither unlock nor a network connection.</p>
 <h2>Windows offline edition</h2>
-<p>The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, run the application, enter the game password and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.</p>
+<p>The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, open Quiz Party.exe directly and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.</p>
 <h2>Offline steps</h2>
 <h3>Together</h3>
 <ol><li value="1">Select “Together”.</li><li value="2">For multiple choice, write the option on paper or hide the hand signal for it until everyone reveals together.</li><li value="3">The operator confirms readiness. Everyone reveals together.</li><li value="4">Reveal the answer, judge each player and confirm scores.</li><li value="5">For a short answer, read first. Players signal. Use the interface priority only when the first signal is unclear or tied. Before locking, a mistaken identity may be changed. After locking, it cannot. The selected player gives the final answer, then reveal and judge.</li><li value="6">Nobody signaling scores 0. A locked answerer who passes or is wrong uses the short-answer penalty.</li></ol>
@@ -70,11 +70,13 @@
 <p><a href="docs/题库来源与许可.txt">Question sources and licenses</a> · <a href="assets/fonts/LICENSE.txt">Source Han Sans license</a> · <a href="src/vendor/html2canvas.LICENSE">html2canvas license</a> · <a href="docs/PageCrypt-LICENSE.txt">PageCrypt license</a></p>
 <p>Page encryption is based on <a href="https://github.com/FionViber/pagecrypt">PageCrypt</a>.</p></section>
 <section id="zh-hant" lang="zh-Hant"><h2>開始前</h2>
-<p>單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。建立房間與進入單機模式需要管理員解鎖。</p>
+<p>單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。瀏覽器建立房間與進入網頁單機模式需要管理員解鎖；Windows 獨立版直接開啟即可。</p>
 <p>開始前確認名單。名字最多 12 個字元，不能重複。開始後名單鎖定。遲到者參加下一局。主持人可以參賽，也可以只負責操作。</p>
 <p>選擇題為 100、200、300、400 分，簡答題為 200、400、600、800 分。每局最多 96 題，輪流模式會調整為完整輪次。</p>
 <p>成品包解壓縮後開啟 index.html，單機模式在本機執行。連線入口會開啟網站。</p>
-<p>手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」，單機解鎖不依賴房間服務。</p>
+<p>手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。網頁管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」；Windows 獨立版不需要解鎖或網絡。</p>
+<h2>Windows 離線版</h2>
+<p>Windows 版完全離線執行，不建立房間，也不需要網絡。解壓發佈包後直接開啟 Quiz Party.exe，選擇介面語言即可開始。設定中的本機題庫可以新增、合併、替換或恢復預設題庫；題庫檔案只保存在本機。替換題庫只影響下一局，進行中的遊戲會繼續使用原有題目。</p>
 <h2>單機步驟</h2>
 <h3>一起回答</h3>
 <ol><li value="1">選擇「一起回答」。</li><li value="2">選擇題先私下在紙上寫選項，或把表示選項的手勢藏好，準備後同時亮出。</li><li value="3">操作者確認準備好，大家同時亮出。</li><li value="4">操作者揭曉答案，逐人判分並確認分數。</li><li value="5">簡答題先讀題，大家示意後確認搶答者。只有無法分清先後時才按介面優先序處理平手。確認前認錯人可以改，確認後不能改。選定玩家作最終回答，再揭曉和判分。</li><li value="6">無人搶答得 0 分。已鎖定者棄答或答錯按簡答題規則扣半分。</li></ol>

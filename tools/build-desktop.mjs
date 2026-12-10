@@ -3,7 +3,6 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildOfflinePage } from './offline-page.mjs';
-import { encryptEnvelope, decryptEnvelope } from './admin-crypto.mjs';
 
 const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const privateRoot=path.join(source,'private');
@@ -30,22 +29,17 @@ function files(root,relative=''){
     const bytes=fs.readFileSync(path.join(root,rel));return [{path:rel,bytes:bytes.length,sha256:hash(bytes)}];
   }).sort((a,b)=>a.path.localeCompare(b.path));
 }
-const password=fs.readFileSync(0,'utf8').replace(/\r?\n$/,'');
-if(!password)throw new Error('Provide the game password through stdin');
 const pkg=JSON.parse(fs.readFileSync(path.join(source,'package.json'),'utf8'));
 const bankBytes=fs.readFileSync(path.join(source,'data/packs/builtin-bank.json'));
 const bank=JSON.parse(bankBytes);
 const nonce=crypto.randomBytes(24).toString('base64url');
-const offlineHtml=buildOfflinePage(source,{nonce});
-const payload={kind:'offline-only',offlineHtml};
-const envelope=await encryptEnvelope(payload,password);
-const verified=await decryptEnvelope(envelope,password);
-if(verified.kind!=='offline-only'||verified.offlineHtml!==offlineHtml||Object.keys(verified).length!==2)throw new Error('Offline envelope verification failed');
+const offlineHtml=buildOfflinePage(source,{nonce}).replace(
+  '</head>',
+  '<script nonce="'+nonce+'" src="desktop.js"></script></head>'
+);
 cleanOwned(output);
-for(const [from,to] of [['desktop/index.html','index.html'],['desktop/style.css','desktop.css'],['desktop/renderer.js','desktop.js'],['online/access.js','access.js'],['desktop/README.html','README.html'],['assets/fonts','assets/fonts'],['assets/audio','assets/audio'],['src/vendor/html2canvas.LICENSE','assets/vendor/html2canvas.LICENSE'],['docs/题库来源与许可.txt','docs/题库来源与许可.txt'],['docs/PageCrypt-LICENSE.txt','docs/PageCrypt-LICENSE.txt']])copy(path.join(source,from),path.join(output,to));
-const encrypted='window.QuizEncryptedAdmin='+JSON.stringify(envelope)+';\n';
-fs.writeFileSync(path.join(output,'admin.enc.js'),encrypted);
-fs.writeFileSync(path.join(output,'config.js'),'window.QuizConfig='+JSON.stringify({adminAsset:'admin.enc.js?v='+hash(encrypted).slice(0,12),storageNamespace:'desktop',scriptNonce:nonce})+';\n');
+for(const [from,to] of [['desktop/bootstrap.js','desktop.js'],['desktop/README.html','README.html'],['assets/fonts','assets/fonts'],['assets/audio','assets/audio'],['src/vendor/html2canvas.LICENSE','assets/vendor/html2canvas.LICENSE'],['docs/题库来源与许可.txt','docs/题库来源与许可.txt']])copy(path.join(source,from),path.join(output,to));
+fs.writeFileSync(path.join(output,'index.html'),offlineHtml);
 const runtime={version:pkg.version,scriptNonce:nonce,defaultQuestionCount:bank.questions.length,defaultBankBytes:bankBytes.length,files:files(output)};
 fs.writeFileSync(path.join(output,'runtime.json'),JSON.stringify(runtime,null,2)+'\n');
 cleanOwned(stage);
@@ -57,4 +51,4 @@ fs.unlinkSync(path.join(stage,'app',marker));
 fs.writeFileSync(path.join(stage,'package.json'),JSON.stringify({name:'quiz-party-desktop',productName:'Quiz Party',version:pkg.version,description:'An offline quiz game for friends',author:'FionViber',main:'main.cjs',private:true},null,2)+'\n');
 const config={appId:'com.fionviber.quizparty',productName:'Quiz Party',electronVersion:pkg.devDependencies.electron,electronDist:path.join(source,'node_modules/electron/dist'),directories:{app:stage,output:path.join(privateRoot,'desktop-build')},files:['**/*','!'+marker],asar:true,npmRebuild:false,win:{target:[{target:'dir',arch:['x64']}],icon:path.join(source,'desktop/icon.ico'),signExecutable:false,signAndEditExecutable:true},electronLanguages:['en-US','zh-CN','zh-TW']};
 fs.writeFileSync(path.join(privateRoot,'electron-builder.json'),JSON.stringify(config,null,2)+'\n');
-console.log(JSON.stringify({version:pkg.version,questions:bank.questions.length,output,stage,assets:runtime.files.length,encryptedBytes:Buffer.byteLength(encrypted)}));
+console.log(JSON.stringify({version:pkg.version,questions:bank.questions.length,output,stage,assets:runtime.files.length,pageBytes:Buffer.byteLength(offlineHtml)}));

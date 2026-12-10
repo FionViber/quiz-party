@@ -5,7 +5,7 @@ const path = require('node:path');
 const { BankRegistry } = require('./bank-registry.cjs');
 const security = require('./security.cjs');
 
-const VERSION = '7.0.0';
+const VERSION = '7.0.1';
 const CHANNELS = ['quiz:get-library', 'quiz:select-banks', 'quiz:remove-bank', 'quiz:reset-banks', 'quiz:save-export', 'quiz:toggle-fullscreen', 'quiz:get-app-info'];
 
 function dataRoot(app, options = {}) {
@@ -79,7 +79,7 @@ function verifyRuntimeManifest(rendererDir) {
 }
 
 function createAppRuntime(electron, options = {}) {
-  const { app, BrowserWindow, protocol, ipcMain, dialog, session, shell } = electron;
+  const { app, BrowserWindow, protocol, ipcMain, dialog } = electron;
   const root = dataRoot(app, options);
   for (const suffix of ['', 'profile', 'session', 'logs', 'crash-dumps', 'exports']) fs.mkdirSync(path.join(root, suffix), { recursive: true });
   for (const [name, suffix] of [['userData', ''], ['sessionData', 'session'], ['logs', 'logs'], ['crashDumps', 'crash-dumps']]) {
