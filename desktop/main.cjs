@@ -5,7 +5,6 @@ const path = require('node:path');
 const { BankRegistry } = require('./bank-registry.cjs');
 const security = require('./security.cjs');
 
-const VERSION = '7.0.1';
 const CHANNELS = ['quiz:get-library', 'quiz:select-banks', 'quiz:remove-bank', 'quiz:reset-banks', 'quiz:save-export', 'quiz:toggle-fullscreen', 'quiz:get-app-info'];
 
 function dataRoot(app, options = {}) {
@@ -102,7 +101,7 @@ function createAppRuntime(electron, options = {}) {
         const base = rendererDir;
         const parsed = new URL(request.url); if (parsed.pathname === '/') parsed.pathname = '/index.html';
         const file = await security.resolveAssetRealPath(parsed.href, base);
-        const stat = fs.statSync(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }[path.extname(file).toLowerCase()] || 'application/octet-stream';
+        const stat = fs.statSync(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.license': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }[path.extname(file).toLowerCase()] || 'application/octet-stream';
         return new Response(fs.createReadStream(file), { headers: { 'Content-Type': type, 'Content-Length': String(stat.size), 'Content-Security-Policy': security.makeCsp(readRuntimeNonce(base)) } });
       } catch {
         return new Response('Not found', { status: 404 });
@@ -128,7 +127,7 @@ function createAppRuntime(electron, options = {}) {
     ipcMain.handle('quiz:reset-banks', trusted(() => registry.reset()));
     ipcMain.handle('quiz:save-export', trusted(payload => writeExport(root, payload)));
     ipcMain.handle('quiz:toggle-fullscreen', trusted(() => { mainWindow.setFullScreen(!mainWindow.isFullScreen()); return mainWindow.isFullScreen(); }));
-    ipcMain.handle('quiz:get-app-info', trusted(() => ({ version: VERSION, userDataDir: root, offline: true })));
+    ipcMain.handle('quiz:get-app-info', trusted(() => ({ version: app.getVersion(), userDataDir: root, offline: true })));
   }
   function createWindow() {
     mainWindow = new BrowserWindow({ width: 1280, height: 820, minWidth: 800, minHeight: 600, backgroundColor: '#f4efe6', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: false, backgroundThrottling: false } });
@@ -159,7 +158,7 @@ if (require.main === module) {
     runtime.registerHandlers();
     if (process.argv.includes('--self-test')) {
       const manifest = verifyRuntimeManifest(runtime.rendererDir);
-      const report = { version: VERSION, offline: true, protocol: 'quiz-party', appIsPackaged: electron.app.isPackaged, electronVersion: process.versions.electron, paths: { root: runtime.root, renderer: runtime.rendererDir }, manifest, library: runtime.registry.library(), windowCount: electron.BrowserWindow.getAllWindows().length, noBrowserWindow: true };
+      const report = { version: electron.app.getVersion(), offline: true, protocol: 'quiz-party', appIsPackaged: electron.app.isPackaged, electronVersion: process.versions.electron, paths: { root: runtime.root, renderer: runtime.rendererDir }, manifest, library: runtime.registry.library(), windowCount: electron.BrowserWindow.getAllWindows().length, noBrowserWindow: true };
       const reportPath = path.join(runtime.root, 'self-test-report.json'); fs.mkdirSync(runtime.root, { recursive: true }); fs.writeFileSync(reportPath, JSON.stringify(report, null, 2)); return electron.app.quit();
     }
     runtime.createWindow();
@@ -169,4 +168,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { VERSION, CHANNELS, createAppRuntime, isTrustedSender, safeExportName, dataRoot, resolveSharedCorePath, readRuntimeNonce, writeExport, rendererDirectory, verifyRuntimeManifest, isAboutUrl };
+module.exports = { CHANNELS, createAppRuntime, isTrustedSender, safeExportName, dataRoot, resolveSharedCorePath, readRuntimeNonce, writeExport, rendererDirectory, verifyRuntimeManifest, isAboutUrl };

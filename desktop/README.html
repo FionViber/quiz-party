@@ -29,11 +29,11 @@
 <h2>题目与分数</h2>
 <p>选择题为 100、200、300、400 分，简答题为 200、400、600、800 分。每块题板中，选择题占 5/8–6/8，各题型的四档分值尽量平均。一起回答和轮流回答时，选择题答错不扣分。一起抢答时，选择题答错扣该题分值的一半。简答题答错均扣一半。</p>
 <h2>加载本地题库</h2>
-<p>在设置中打开本地题库。选择“同时加载”可将本地题库与默认题库一起使用。选择“替换题库”则只使用选中的本地题库。已有对局不受影响，新题库用于下一局。</p>
-<p>程序记住文件路径，每次启动重新读取。文件找不到或格式不正确时会跳过，默认题库仍可使用。取消加载只移除记录，不会删除你的文件。</p>
+<p>在设置中打开本地题库。选择“添加并合并”可将本地题库与默认题库一起使用。选择“替换本地题库”则只使用选中的本地题库。已有对局不受影响，新题库用于下一局。</p>
+<p>程序记住文件路径，每次启动重新读取。文件找不到或格式不正确时会跳过，默认题库仍可使用。忘记文件只移除记录，不会删除你的文件。</p>
 <p>本地题库使用游戏的 JSON 题库格式（schemaVersion 3），可参考源码包中的默认题库。最多记住 32 个文件，单个文件及合并后的题库上限均为 64 MiB，总题数不超过 50,000。只有选择题的题库请与默认题库同时加载，以满足原有题板配额。</p>
 <h2>存档与文件</h2>
-<p>游戏数据保存在程序旁的 <code>QuizParty-data</code> 文件夹。存档、题库和结果图片保存到其中的 <code>exports</code> 文件夹，保存后会显示位置。移动程序时一起移动这个数据文件夹即可保留记录。首次使用时，成品不含任何对局或个人记录。</p>
+<p>游戏数据保存在程序旁的 <code>QuizParty-data</code> 文件夹。存档、题库和结果图片保存到其中的 <code>exports</code> 文件夹，保存后会显示位置。移动程序时一起移动这个数据文件夹即可保留记录。</p>
 <p>音乐默认关闭，音效默认开启，可在设置中调整。背景音乐每次播放结束后停顿 15 秒再播放。</p>
 </section>
 <section id="tc">
@@ -43,19 +43,19 @@
 <h2>題目與分數</h2>
 <p>選擇題為 100、200、300、400 分，簡答題為 200、400、600、800 分。每塊題板中，選擇題佔 5/8–6/8，各題型的四檔分值盡量平均。一起回答和輪流回答時，選擇題答錯不扣分。一起搶答時，選擇題答錯扣該題分值的一半。簡答題答錯均扣一半。</p>
 <h2>本機題庫與存檔</h2>
-<p>在設定中的本機題庫選擇「同時載入」或「替換題庫」。程式記住路徑，下次啟動時重新讀取，跳過找不到或格式不正確的檔案。現有對局不受影響。取消載入不會刪除檔案。</p>
+<p>在設定中的本機題庫選擇「新增並合併」或「替換本地題庫」。程式記住路徑，下次啟動時重新讀取，跳過找不到或格式不正確的檔案。現有對局不受影響。忘記檔案不會刪除檔案。</p>
 <p>使用 JSON 題庫格式（schemaVersion 3），可參考原始碼包的預設題庫。最多 32 個檔案，單檔及合併題庫上限均為 64 MiB，總題數不超過 50,000。只有選擇題的題庫請與預設題庫同時載入。</p>
 <p>資料保存在程式旁的 <code>QuizParty-data</code> 資料夾。匯出的存檔、題庫和圖片保存在其中的 <code>exports</code> 資料夾。音樂預設關閉，音效預設開啟，背景音樂每次播完停頓 15 秒再播放。</p>
 </section>
 <section id="en">
 <h2>Play together</h2>
 <p>This is the Windows offline edition. Extract the whole folder and open Quiz Party.exe to play. Questions, fonts and music are included. No internet connection is needed.</p>
-<p>Choose Together, Buzz or Turn-taking, enter player names and set up the board. Use the arrow keys to select a tile and Enter to open it. Other buttons display their single-key shortcuts. Reveal each answer and confirm the scores. At the end, save all scores, charts and the game duration in one image.</p>
+<p>Choose All together, Buzz together or Take turns, enter player names and set up the board. Use the arrow keys to select a tile and Enter to open it. Other buttons display their single-key shortcuts. Reveal each answer and confirm the scores. At the end, save all scores, charts and the game duration in one image.</p>
 <h2>Questions and scoring</h2>
 <p>Multiple-choice questions are worth 100, 200, 300 or 400 points. Short-answer questions are worth 200, 400, 600 or 800 points. Multiple-choice questions fill 5/8–6/8 of each board, with each question type's four score levels distributed as evenly as possible. Wrong multiple-choice answers lose no points in Together or Turn-taking. In Buzz, they lose half the question's value. Wrong short answers always lose half.</p>
 <h2>Local question banks and saves</h2>
-<p>Open Local question banks in Settings. Merge includes the default bank alongside your files. Replace uses only the selected local files. The current game keeps its questions. New banks apply to the next game.</p>
-<p>The app remembers paths and reads the files again at startup. Missing or invalid files are skipped. Forgetting a file never deletes it. Banks use the game's JSON format (schemaVersion 3), as shown by the default bank in the source archive. Up to 32 files, 64 MiB per file and combined bank, and 50,000 questions are supported. Merge a choice-only bank with the default bank to preserve the board quotas.</p>
+<p>Open Local question banks in Settings. Add and merge includes the default bank alongside your files. Replace local banks uses only the selected local files. The current game keeps its questions. New banks apply to the next game.</p>
+<p>The app remembers paths and reads the files again at startup. Missing or invalid files are skipped. Forget file never deletes it. Banks use the game's JSON format (schemaVersion 3), as shown by the default bank in the source archive. Up to 32 files, 64 MiB per file and combined bank, and 50,000 questions are supported. Add and merge a choice-only bank with the default bank to preserve the board quotas.</p>
 <p>Game data stays in <code>QuizParty-data</code> beside the executable. Exported saves, banks and images go into its <code>exports</code> folder. Move this data folder with the app to keep your records. Music starts off and sound effects start on. Music waits 15 seconds between plays.</p>
 </section>
 <section>

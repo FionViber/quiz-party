@@ -8,7 +8,7 @@
 
 ### 开始前
 
-单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。浏览器创建房间和进入网页单机模式需要管理员解锁；Windows 独立版直接打开即可。
+单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。浏览器创建房间和进入网页单机模式需要管理员解锁。Windows 独立版直接打开即可。
 
 开局前确认名单。名字最多 12 个字符，不能重名。开局后名单锁定。迟到者参加下一局。主持人可以参赛，也可以只负责选题、发题、判分和管理。
 
@@ -16,11 +16,11 @@
 
 成品包解压后打开 index.html，单机模式在本地运行。联机入口会打开在线网站。
 
-手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。网页管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”；Windows 独立版不需要解锁或网络。
+手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。网页管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”。Windows 独立版不需要解锁或网络。
 
 ### Windows 离线版
 
-Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后直接打开 Quiz Party.exe，选择界面语言即可开始。设置中的本地题库可以添加、合并、替换或恢复默认题库；题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。
+Windows 版完全离线运行，不创建房间，也不需要网络。解压发布包后直接打开 Quiz Party.exe，选择界面语言即可开始。设置中的本地题库可以添加、合并、替换或恢复默认题库。题库文件只保存在本机。替换题库只影响下一局，正在进行的游戏继续使用原题目。
 
 ### 单机步骤
 
@@ -28,9 +28,9 @@ Windows 版完全离线运行，不创建房间，也不需要网络。解压发
 
 1. 选择“一起回答”。
 
-2. 选择题出现后，大家私下在纸上写选项，或把表示选项的手势藏好，准备后同时亮出。
+2. 选择题出现后，大家私下选择并保持选项不变，可以写在纸上或藏好手势。
 
-3. 操作者确认准备好，大家同时亮出。
+3. 操作者确认准备好后，大家同时亮出选项。
 
 4. 操作者揭晓答案，逐人判分并确认积分。
 
@@ -130,7 +130,7 @@ Windows 版完全离线运行，不创建房间，也不需要网络。解压发
 
 ### Before you start
 
-Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. The browser application requires administrator access to create a room or enter web offline mode; the standalone Windows edition opens directly.
+Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. The browser application requires administrator access to create a room or enter web offline mode. The standalone Windows edition opens directly.
 
 Agree on the list first. Names must be unique and no longer than 12 characters. The list locks when the game starts. Late arrivals play next game. The host may play or only operate the game.
 
@@ -142,15 +142,15 @@ Phones and tablets work in portrait or landscape, showing questions in the selec
 
 ### Windows offline edition
 
-The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, open Quiz Party.exe directly and choose a language. Settings let you add, merge, replace or restore local question banks; bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.
+The Windows edition is fully offline: it does not create rooms or require a network connection. Unzip the release package, open Quiz Party.exe directly and choose a language. Settings let you add, merge, replace or restore local question banks. Bank files stay on this computer. Bank changes apply to the next game only, so a game already in progress keeps its questions.
 
 ### Offline steps
 
-#### Together
+#### All together
 
-1. Select “Together”.
+1. Select “All together”.
 
-2. For multiple choice, write the option on paper or hide the hand signal for it until everyone reveals together.
+2. For multiple choice, choose an option privately and keep it unchanged. Write it on paper or hide the hand signal until everyone reveals together.
 
 3. The operator confirms readiness. Everyone reveals together.
 
@@ -160,17 +160,17 @@ The Windows edition is fully offline: it does not create rooms or require a netw
 
 6. Nobody signaling scores 0. A locked answerer who passes or is wrong uses the short-answer penalty.
 
-#### Buzz
+#### Buzz together
 
-1. Select “Buzz”.
+1. Select “Buzz together”.
 
 2. Read the question and let players signal. Confirm who signalled first. Use the displayed rotating order only when the group cannot tell who was first. Change is allowed only before locking.
 
 3. The selected player answers. Reveal, judge and confirm. Nobody buzzing scores 0. A locked wrong or passed answer loses half for both multiple choice and short answer.
 
-#### Turns
+#### Take turns
 
-1. Select “Turns”.
+1. Select “Take turns”.
 
 2. The current player selects and answers, or passes. Passing scores 0 and consumes the turn.
 
@@ -234,7 +234,7 @@ Page encryption is based on [PageCrypt](https://github.com/FionViber/pagecrypt).
 
 ### 開始前
 
-單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。瀏覽器建立房間與進入網頁單機模式需要管理員解鎖；Windows 獨立版直接開啟即可。
+單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。瀏覽器建立房間與進入網頁單機模式需要管理員解鎖。Windows 獨立版直接開啟即可。
 
 開始前確認名單。名字最多 12 個字元，不能重複。開始後名單鎖定。遲到者參加下一局。主持人可以參賽，也可以只負責操作。
 
@@ -242,11 +242,11 @@ Page encryption is based on [PageCrypt](https://github.com/FionViber/pagecrypt).
 
 成品包解壓縮後開啟 index.html，單機模式在本機執行。連線入口會開啟網站。
 
-手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。網頁管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」；Windows 獨立版不需要解鎖或網絡。
+手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。網頁管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」。Windows 獨立版不需要解鎖或網絡。
 
 ### Windows 離線版
 
-Windows 版完全離線執行，不建立房間，也不需要網絡。解壓發佈包後直接開啟 Quiz Party.exe，選擇介面語言即可開始。設定中的本機題庫可以新增、合併、替換或恢復預設題庫；題庫檔案只保存在本機。替換題庫只影響下一局，進行中的遊戲會繼續使用原有題目。
+Windows 版完全離線執行，不建立房間，也不需要網絡。解壓發佈包後直接開啟 Quiz Party.exe，選擇介面語言即可開始。設定中的本機題庫可以新增、合併、替換或恢復預設題庫。題庫檔案只保存在本機。替換題庫只影響下一局，進行中的遊戲會繼續使用原有題目。
 
 ### 單機步驟
 

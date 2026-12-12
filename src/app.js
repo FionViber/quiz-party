@@ -1,7 +1,7 @@
 /* Quiz Party: shared-screen game flow and rendering. */
 (async function () {
   'use strict';
-  const C = window.NeoCore, DICT = window.NeoI18n, audio = window.NeoAudio, Archive = window.NeoArchive, Stats = window.NeoStats, ResultsHistory = window.NeoResultsHistory, Cache = window.NeoCache, ImportErrors = window.NeoImportErrors, HistoricalBuiltin = window.NeoHistoricalBuiltin, BankLibrary = window.NeoBankLibrary;
+  const C = window.NeoCore, DICT = window.NeoI18n, audio = window.NeoAudio, Archive = window.NeoArchive, Stats = window.NeoStats, ResultsHistory = window.NeoResultsHistory, HistoryStorage = window.NeoHistoryStorage, Cache = window.NeoCache, ImportErrors = window.NeoImportErrors, HistoricalBuiltin = window.NeoHistoricalBuiltin, BankLibrary = window.NeoBankLibrary;
   const Desktop = window.NeoDesktop && typeof window.NeoDesktop.getLibrary === 'function' ? window.NeoDesktop : null;
   let desktopFullscreen = false;
   const Names = window.NeoPlayerNames, Categories=window.NeoCategoryFilter, Clock=window.NeoGameClock, Motion=window.NeoMotion;
@@ -55,8 +55,16 @@
     library: {filter:'active', query:'', from:'home', scope:'all'}, modal: null, flowPages: {}
   };
   state.boardCursor = null;
+  const recordedFinishedGames=new WeakSet(), pendingHistoryRecords=new Map();
+  let historyStore, historyWrites=Promise.resolve(), historyStorageFailed=false, historyRefreshPending=false;
+  try{historyStore=HistoryStorage?.create({indexedDB:window.indexedDB,databaseName:'quizparty.offline-history.v1'+storageSuffix,normalize:ResultsHistory.normalize,openTimeoutMs:5000});}
+  catch(_){historyStorageFailed=true;}
   try { state.resultsHistory = ResultsHistory.normalize(saved.resultsHistory,{strict:false}); }
   catch (_) { state.resultsHistory = []; }
+  if(historyStore){
+    try{state.resultsHistory=orderHistory(await historyStore.addMissing(state.resultsHistory));}
+    catch(_){historyStorageFailed=true;}
+  }
   state.resultHistoryId = null;
   let restoreFailed=false;
   try {
@@ -74,6 +82,7 @@
       const portable = Archive.exportSave({...state, game});
       state.game = Archive.inspectSave(portable, [game.pack], C).game;
       state.game.pack=game.pack;
+      if(game.finished&&state.resultsHistory.some(item=>item.id===game.id))recordedFinishedGames.add(state.game);
     }
   } catch (_) { restoreFailed=true; }
   const $ = s => document.querySelector(s);
@@ -85,7 +94,7 @@
     if(locked)busyFocus=document.activeElement;
     syncInteractivity();
     if(!locked){
-      flushHidden();
+      flushDeferredUpdates();
       syncKeyboard();
       const focus=busyFocus?.isConnected&&!busyFocus.closest('[inert]')?busyFocus:(state.modal?dialog.querySelector('button,a,input'):main);
       focus?.focus({preventScroll:true});busyFocus=null;
@@ -112,7 +121,18 @@
     state.hidden=hidden;
     render();persist();
   }
-  function flushHidden(){if(!busy()&&pendingHidden){const hidden=pendingHidden;pendingHidden=null;applyHidden(hidden);}}
+  function flushDeferredUpdates(){
+    if(busy())return;
+    if(pendingHidden){const hidden=pendingHidden;pendingHidden=null;applyHidden(hidden);}
+    if(historyRefreshPending){
+      historyRefreshPending=false;
+      if(state.view==='home'||state.modal?.type==='history'){
+        const active=document.activeElement, key=active?.dataset?{...active.dataset}:null;
+        render();
+        if(key?.action){const same=[...document.querySelectorAll('[data-action]')].find(el=>Object.entries(key).every(([name,value])=>el.dataset[name]===value));same?.focus({preventScroll:true});}
+      }
+    }
+  }
   function getPack() { return packs.find(p => p.id === state.activePack) || packs[0]; }
   function currentQ() { const g=state.game, q=g?.pack.questions.find(q=>q.id===g.current?.qid); return q ? C.variant(q,g.current.level) : null; }
   function isHidden(packId, qid) { return Object.hasOwn(state.hidden, C.key(packId, qid)); }
@@ -125,6 +145,40 @@
     try {
       localStorage.setItem(STORAGE, JSON.stringify({lang:state.lang,prefs:state.prefs,activePack:state.activePack,hidden:state.hidden,game:state.game?Cache.encodeGame(state.game,knownPacks(),Archive):(restoreFailed?saved.game:null),setup:state.setup,resultsHistory:state.resultsHistory}));
     } catch (_) { if (!cacheWarning) { cacheWarning = true; setTimeout(() => toast(t('cacheFail'), 9000), 100); } }
+  }
+
+  function orderHistory(records){return records.sort((a,b)=>Date.parse(a.recordedAt)-Date.parse(b.recordedAt)||a.id.localeCompare(b.id));}
+  function adoptResultsHistory(records){
+    const merged=new Map(state.resultsHistory.map(item=>[item.id,item]));
+    for(const item of records)merged.set(item.id,item);
+    for(const item of pendingHistoryRecords.values())merged.set(item.id,item);
+    state.resultsHistory=orderHistory([...merged.values()]);
+  }
+  function historyStorageWarning(){historyStorageFailed=true;if(!cacheWarning){cacheWarning=true;toast(t('cacheFail'),9000);}}
+  function saveResultsHistory(records){
+    const clean=ResultsHistory.normalize(records);
+    for(const item of clean)pendingHistoryRecords.set(item.id,item);
+    adoptResultsHistory(clean);persist();
+    if(!historyStore)return Promise.resolve(state.resultsHistory);
+    historyWrites=historyWrites.then(async()=>{
+      const stored=await historyStore.merge(clean);
+      for(const item of clean)if(pendingHistoryRecords.get(item.id)===item)pendingHistoryRecords.delete(item.id);
+      adoptResultsHistory(stored);historyStorageFailed=false;persist();
+    }).catch(historyStorageWarning);
+    return historyWrites;
+  }
+  async function refreshResultsHistory(legacyRecords){
+    if(!historyStore)return;
+    try{
+      await historyWrites;
+      const records=legacyRecords?await historyStore.addMissing(ResultsHistory.normalize(legacyRecords,{strict:false})):await historyStore.read();
+      adoptResultsHistory(records);historyStorageFailed=false;historyRefreshPending=true;flushDeferredUpdates();
+    }catch(_){historyStorageWarning();}
+  }
+  async function flushResultsHistory(){
+    await historyWrites;
+    if(pendingHistoryRecords.size&&historyStore)await saveResultsHistory([...pendingHistoryRecords.values()]);
+    await refreshResultsHistory();
   }
 
   function reduced() { return state.prefs.reduced || window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -244,7 +298,7 @@
       if(view==='library'&&state.view!=='library')state.libraryScroll=0;
       state.view=view;render();window.scrollTo(0,0);persist();
       await Motion.play(curtain,[{transform:'translateY(0)'},{transform:'translateY(-105%)'}],{duration:170,reduced:reduced()});
-    }finally{curtain.hidden=true;moving=false;syncInteractivity();if(!tasks.busy)main.focus({preventScroll:true});flushHidden();}
+    }finally{curtain.hidden=true;moving=false;syncInteractivity();if(!tasks.busy)main.focus({preventScroll:true});flushDeferredUpdates();}
   }
   function modeStartButton(mode) {
     return `<button type="button" class="mode-start" data-action="mode" data-mode="${e(mode)}" data-key-preferred="Digit${C.MODES.indexOf(mode)+1}"><span>${e(t('play'))}</span>${icon('arrow')}</button>`;
@@ -414,12 +468,14 @@
   function initNeoScrollers(root) {
     root.querySelectorAll('[data-scroll-kind]').forEach(frame=>{
       const viewport=frame.querySelector('.neo-scroll-viewport'),content=frame.querySelector('.neo-scroll-content'),rail=frame.querySelector('.neo-scroll-rail'),thumb=frame.querySelector('.neo-scroll-thumb');
+      const measureRowPitch=()=>parseFloat(getComputedStyle(frame).getPropertyValue('--library-row-pitch'))||116;
+      let rowPitch=measureRowPitch(),draw=()=>{};
       if(libraryRows.length) {
         const space=content.querySelector('.library-virtual-space');
         let start=-1;
-        const draw=()=>{
-          const first=Math.max(0,Math.floor(viewport.scrollTop/116)-2);
-          const end=Math.min(libraryRows.length,first+Math.ceil(viewport.clientHeight/116)+6);
+        draw=()=>{
+          const first=Math.max(0,Math.floor(viewport.scrollTop/rowPitch)-2);
+          const end=Math.min(libraryRows.length,first+Math.ceil(viewport.clientHeight/rowPitch)+6);
           if(first===start&&space.children.length===end-first)return;start=first;
           space.innerHTML=libraryRows.slice(first,end).map((entry,i)=>libraryRow(entry,first+i)).join('');
         };
@@ -434,6 +490,11 @@
         thumb.style.height=thumbH+'px';thumb.style.transform=`translateY(${available*viewport.scrollTop/(full-visible)}px)`;
       };
       viewport.addEventListener('scroll',()=>{state.libraryScroll=viewport.scrollTop;update();syncKeyboard();},{passive:true});
+      frame.addEventListener('layout',()=>{
+        const nextPitch=measureRowPitch();
+        if(nextPitch!==rowPitch){viewport.scrollTop=viewport.scrollTop/rowPitch*nextPitch;rowPitch=nextPitch;}
+        draw();update();
+      });
       rail.addEventListener('pointerdown',ev=>{
         ev.preventDefault();const rect=rail.getBoundingClientRect(),h=thumb.getBoundingClientRect().height;
         const scrollToPointer=y=>{let fraction=(y-rect.top-h/2)/(rect.height-h);fraction=Math.max(0,Math.min(1,fraction));viewport.scrollTop=fraction*(viewport.scrollHeight-viewport.clientHeight);};
@@ -443,7 +504,7 @@
         rail.addEventListener('pointermove',move);rail.addEventListener('pointerup',release);rail.addEventListener('pointercancel',release);
       });
       viewport.addEventListener('keydown',ev=>{
-        if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();viewport.scrollBy({top:ev.key==='ArrowDown'?116:-116,behavior:reduced()?'instant':'smooth'});}
+        if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();viewport.scrollBy({top:ev.key==='ArrowDown'?rowPitch:-rowPitch,behavior:reduced()?'instant':'smooth'});}
         if(ev.key==='Home'||ev.key==='End'){ev.preventDefault();viewport.scrollTop=ev.key==='Home'?0:viewport.scrollHeight;}
       });
       viewport.scrollTop=state.libraryScroll;
@@ -552,21 +613,21 @@
     const pid=p?.id||r.packId,id=q?.id||r.questionId,attrs=`data-pack="${e(pid)}" data-qid="${e(id)}"`;
     const base=q?.locales||Object.fromEntries(C.LANGUAGES.map(l=>[l,{prompt:r.prompts?.[l]||t('unavailableQuestion')}]));
     const tag=q?questionTag(q,p):'';
-    return `<article class="library-compact-row" data-virtual-index="${index}" style="top:${index*116}px"><div class="library-mini-meta"><span class="tag ${r?'pink':'yellow'}">${e(tag||t('hiddenTitle'))}</span><span class="lib-question-id" title="${e(id)}">${e(id)}</span></div><div class="library-preview-columns">${C.LANGUAGES.map(l=>`<div class="library-preview-text" lang="${l}" title="${e(base[l]?.prompt||'')}">${e(base[l]?.prompt||'')}</div>`).join('')}</div><div class="library-mini-actions">${q?B('inspect',t('inspect'),'small',attrs,'eye'):''}${r?B('restore',t('restore'),'small primary',attrs,'refresh'):B('hide',t('remove'),'small',attrs,'eye')}</div></article>`;
+    return `<article class="library-compact-row" data-virtual-index="${index}" style="--library-index:${index}"><div class="library-mini-meta"><span class="tag ${r?'pink':'yellow'}">${e(tag||t('hiddenTitle'))}</span><span class="lib-question-id" title="${e(id)}">${e(id)}</span></div><div class="library-preview-columns">${C.LANGUAGES.map(l=>`<div class="library-preview-text" lang="${l}" title="${e(base[l]?.prompt||'')}">${e(base[l]?.prompt||'')}</div>`).join('')}</div><div class="library-mini-actions">${q?B('inspect',t('inspect'),'small',attrs,'eye'):''}${r?B('restore',t('restore'),'small primary',attrs,'refresh'):B('hide',t('remove'),'small',attrs,'eye')}</div></article>`;
   }
   function libraryView() {
     const pack=getPack(),lib=state.library,hidden=lib.filter==='hidden';
     libraryRows=allLibraryEntries();
     return `<div class="page-top"><div class="row">${B('library-back',t('back'),'small','','back')}<div><h1>${e(t(hidden?'hiddenTitle':'library'))}</h1></div></div><div class="row">${B('import',t('importPack'),'primary small','','upload')}${B('export-pack',t('exportPack'),'small','','download')}</div></div>
       <div class="library-bar">${packPickerButton('library')}<div class="library-tabs"><button data-action="lib-filter" data-filter="active" aria-pressed="${!hidden}">${e(t('active'))}</button><button data-action="lib-filter" data-filter="hidden" aria-pressed="${hidden}">${e(t('hiddenTitle'))}</button></div><input id="library-search" type="search" value="${e(lib.query)}" placeholder="${e(t('filter'))}" aria-label="${e(t('filter'))}" autocomplete="off"></div>
-      ${libraryScrollFrame(libraryRows.length?`<div class="library-virtual-space" style="height:${libraryRows.length*116}px"></div>`:`<div class="empty-state library-empty-state"><h2>${e(t('noMatches'))}</h2></div>`)}
+      ${libraryScrollFrame(libraryRows.length?`<div class="library-virtual-space" style="--library-count:${libraryRows.length}"></div>`:`<div class="empty-state library-empty-state"><h2>${e(t('noMatches'))}</h2></div>`)}
       <div class="library-toolbar"><div class="row"><strong>${e(t('searchTotal',{n:libraryRows.length}))}</strong></div><div class="row">${B('export-deletions',t('exportDeletes'),'small','','download')}${B('import-deletions',t('importDeletes'),'small','','upload')}</div></div>`;
   }
   function resultGame(){return state.resultHistoryId?state.resultsHistory.find(item=>item.id===state.resultHistoryId)?.game:state.game;}
   function rememberFinishedGame(){
     const g=state.game;if(!g?.finished||g.current||historyFailures.has(g.id))return;
-    if(state.resultsHistory.some(item=>item.id===g.id))return;
-    try{state.resultsHistory=ResultsHistory.upsert(state.resultsHistory,g);persist();}
+    if(recordedFinishedGames.has(g))return;
+    try{const record=ResultsHistory.snapshot(g);recordedFinishedGames.add(g);void saveResultsHistory([record]);}
     catch(error){historyFailures.add(g.id);console.error(error);toast(t('cacheFail'),9000);}
   }
   function resultsView() {
@@ -632,7 +693,7 @@
       if(revision!==modalRevision)return;
       modalClosing=false;modalLayer.hidden=true;syncInteractivity();
       if(previousFocus?.isConnected&&!tasks.busy)previousFocus.focus({preventScroll:true});
-      syncKeyboard();flushHidden();
+      syncKeyboard();flushDeferredUpdates();
     };
     if(immediate){finish();return;}
     return Motion.play(dialog,[{transform:'translateY(0)'},{transform:'translateY(16px)'}],{duration:110,reduced:reduced()}).finally(finish);
@@ -858,11 +919,21 @@
     }catch(err){if(!tasks.isCurrent(token))return;console.error(err);openModal({type:'error',errors:[{path:file.name,...ImportErrors.resolveImportError(err,'hidden')}]});}
   }
 
+  function openQuestionLibrary(filter='active') {
+    if(state.game?.current?.phase==='answer'){toast(t('libraryBlocked'));return;}
+    if(state.view==='library'&&filter==='active')return;
+    if(state.view!=='library')state.library.from=state.view;
+    state.library.filter=filter;
+    if(filter==='hidden')state.library.scope='all';
+    state.library.query='';state.libraryScroll=0;
+    return go('library');
+  }
+
   async function action(target) {
     if(busy()||target.isConnected===false)return;
     if(state.modal?!dialog.contains(target):(!main.contains(target)&&!$('#header').contains(target)))return;
     const a=target.dataset.action,g=state.view==='results'?resultGame():state.game,cur=state.game?.current,q=currentQ();
-    if(a==='results-history')return openModal({type:'history',page:0});
+    if(a==='results-history'){const token=tasks.beginRead();if(token===null)return;await flushResultsHistory();if(tasks.isCurrent(token))return openModal({type:'history',page:0});return;}
     if(a==='view-history'){if(!state.resultsHistory.some(item=>item.id===target.dataset.record))return;state.resultHistoryId=target.dataset.record;closeModal(true);return go('results');}
     if(a==='flow-page'){
       const el=target.closest('[data-flow-group-root]')||target.closest('.flow');
@@ -879,10 +950,7 @@
       if(target.dataset.pack==='*')state.library.scope='all';else{state.activePack=target.dataset.pack;state.library.scope=target.dataset.pack;}
       state.libraryScroll=0;closeModal(true);return refresh();
     }
-    if(a==='hidden-library'){
-      if(state.view!=='library')state.library.from=state.view;
-      state.library.filter='hidden';state.library.scope='all';state.library.query='';state.libraryScroll=0;return go('library');
-    }
+    if(a==='hidden-library')return openQuestionLibrary('hidden');
     if(a==='lang'){state.lang=target.dataset.lang;refresh(`[data-action="lang"][data-lang="${state.lang}"]`);return;}
     if(a==='mode')return setupMode(target.dataset.mode);
     if(a==='count'){state.setup.count=Number(target.dataset.count);return refresh(`[data-action="count"][data-count="${state.setup.count}"]`);}
@@ -900,7 +968,7 @@
     if(a==='home') {if(g&&!g.finished&&['board','question'].includes(state.view))return confirmModal('homeConfirm','homeDesc',()=>go('home'),false,'confirmReturnHome');return go('home');}
     if(a==='resume'){state.resultHistoryId=null;return go(g?.finished?'results':g?.current?'question':'board');}
     if(a==='replay'){const pack=packs.find(p=>p.id===g.pack.id);if(pack)state.activePack=pack.id;state.setup.mode=g.mode;state.setup.count=g.players.length;state.setup.names=[...g.players,...Array(8-g.players.length).fill('')];state.setup.questionCount=normalizeRoundChoice(getPack(),g.questionTarget||g.board.length);return go('setup');}
-    if(a==='library'){if(cur?.phase==='answer'){toast(t('libraryBlocked'));return;}if(state.view==='library')return;state.library.from=state.view;state.library.filter='active';state.library.query='';state.libraryScroll=0;return go('library');}
+    if(a==='library')return openQuestionLibrary();
     if(a==='library-back'){
       if(g&&(state.library.from==='board'||(state.library.from==='question'&&!g.current)))return returnToBoard();
       return go(state.library.from);
@@ -954,7 +1022,12 @@
     if(a==='import-deletions'){$('#deletions-input').click();return;}
     if(a==='export-save'){
       if(!state.game){toast(t('noGameSave'));return;}
-      return downloadJSON(Archive.exportSave({game:state.game,lang:state.lang,prefs:state.prefs,hidden:state.hidden,activePack:state.activePack,setup:state.setup,resultsHistory:state.resultsHistory}),`quiz-party-save-${Date.now()}.json`);
+      return tasks.run(async()=>{
+        await flushResultsHistory();
+        const previous=state.resultsHistory.find(item=>item.id===state.game.id);
+        const exportedHistory=state.game.finished?ResultsHistory.upsert(state.resultsHistory,state.game,previous?.recordedAt):state.resultsHistory;
+        return downloadJSON(Archive.exportSave({game:state.game,lang:state.lang,prefs:state.prefs,hidden:state.hidden,activePack:state.activePack,setup:state.setup,resultsHistory:exportedHistory}),`quiz-party-save-${Date.now()}.json`);
+      });
     }
     if(a==='import-save'){$('#save-input').click();return;}
     if(a==='export-results')return tasks.run(async()=>{
@@ -970,9 +1043,19 @@
       const checked=Archive.inspectSave(saved,knownPacks(),C);
       const apply=()=>tasks.run(async()=>{
         if(!await retainGamePack(checked.game.pack))return;
+        const incoming=[...checked.resultsHistory];
+        if(checked.game.finished&&!incoming.some(item=>item.id===checked.game.id))incoming.push(ResultsHistory.snapshot(checked.game));
+        await historyWrites;
+        let stored=incoming;
+        if(historyStore){
+          try{stored=await historyStore.merge(incoming);}
+          catch(_){openModal({type:'error',errors:[{path:file.name,message:t('cacheFail')}]});return;}
+        }
+        for(const item of incoming)pendingHistoryRecords.delete(item.id);
+        adoptResultsHistory(stored);
         state.game=checked.game;
+        if(state.game.finished)recordedFinishedGames.add(state.game);
         historyFailures.delete(state.game.id);state.lang=checked.lang;state.resultHistoryId=null;
-        const merged=new Map(state.resultsHistory.map(item=>[item.id,item]));for(const item of checked.resultsHistory)merged.set(item.id,item);state.resultsHistory=[...merged.values()];
         state.prefs={sfx:checked.prefs.sfx!==false,music:checked.prefs.music===true,reduced:checked.prefs.reduced===true};
         state.hidden=checked.hidden;state.activePack=checked.activePack;
         if(checked.setup){state.setup={mode:C.MODES.includes(checked.setup.mode)?checked.setup.mode:checked.game.mode,count:checked.game.players.length,names:checked.game.players.concat(Array(8).fill('')).slice(0,8).map(n=>Names.normalize(n)),tagFilter:checked.setup.tagFilter};}
@@ -1044,10 +1127,12 @@
     const stage=$('#game-stage');stage.style.transform=fluid?'none':`translate(-50%, -50%) scale(${scale})`;
     stage.dataset.scale=String(scale);
     layoutFlows(main);if(state.modal)layoutFlows(dialog);
+    main.querySelectorAll('[data-scroll-kind]').forEach(frame=>frame.dispatchEvent(new Event('layout')));
     syncKeyboard();
   }
   window.addEventListener('resize',resizeStage);
   window.addEventListener('storage',event=>{
+    if(event.key===STORAGE){try{const value=JSON.parse(event.newValue||'{}');void refreshResultsHistory(value.resultsHistory||[]);}catch(_){}return;}
     if(event.key!==HIDDEN_STORAGE)return;
     try{
       const value=JSON.parse(event.newValue||'{}');if(!value||Array.isArray(value)||typeof value!=='object')return;
@@ -1061,4 +1146,5 @@
   document.addEventListener('fullscreenchange',()=>{header();syncKeyboard();});
   render();
   if(restoreFailed)toast(t('cacheRestoreFailed'),9000);
+  else if(historyStorageFailed)toast(t('cacheFail'),9000);
 })();

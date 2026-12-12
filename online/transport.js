@@ -258,10 +258,13 @@
     function open() {
       if (stopped) return;
       if (opening) return opening;
-      const openingGeneration = generation;
+      // openSocket increments generation itself. Capture the generation it is
+      // expected to establish so a normal CONNECTING socket is not mistaken
+      // for an invalidated opening and retried in a tight loop.
+      const openingGeneration = generation + 1;
       opening = openSocket().finally(() => {
         opening = null;
-        if (!stopped && openingGeneration !== generation && (!socket || socket.readyState !== WebSocket.OPEN))
+        if (!stopped && openingGeneration !== generation && (!socket || socket.readyState === WebSocket.CLOSED))
           retry();
       });
       return opening;

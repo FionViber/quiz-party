@@ -60,41 +60,22 @@
     const d = el.dataset || {}, a = action(el);
     let id;
     if (/^(answerer|judge)$/.test(a)) id = `${d.player || ''}:${d.result || ''}`;
-    else id = d.qid || d.option || d.lang || d.tab || d.setting || d.mode || d.pack || d.step || '';
+    else id = d.bankId || d.record || d.category || d.qid || d.option || d.lang || d.tab || d.setting || d.mode || d.pack || d.filter || d.step || '';
     const base = `${a}:${id}:${d.level || ''}:${d.delta || ''}`;
     return `${base}${occurrence ? `#${occurrence}` : ''}`;
   }
 
-  function clipFor(el, scope) {
-    const win = el.ownerDocument?.defaultView;
-    const clip = { left: 0, top: 0, right: win?.innerWidth || 1e9, bottom: win?.innerHeight || 1e9 };
-    const scopeRect = scope?.getBoundingClientRect?.();
-    if (scopeRect) {
-      clip.left = Math.max(clip.left, scopeRect.left); clip.top = Math.max(clip.top, scopeRect.top);
-      clip.right = Math.min(clip.right, scopeRect.right); clip.bottom = Math.min(clip.bottom, scopeRect.bottom);
-    }
-    let parent = el.parentElement;
-    while (parent && parent !== scope) {
-      const css = win?.getComputedStyle?.(parent);
-      const overflow = `${css?.overflow || ''} ${css?.overflowX || ''} ${css?.overflowY || ''}`;
-      if (/auto|scroll|hidden|clip/.test(overflow)) {
-        const rect = parent.getBoundingClientRect?.();
-        if (rect) {
-          clip.left = Math.max(clip.left, rect.left); clip.top = Math.max(clip.top, rect.top);
-          clip.right = Math.min(clip.right, rect.right); clip.bottom = Math.min(clip.bottom, rect.bottom);
-        }
-      }
-      parent = parent.parentElement;
-    }
-    return clip;
-  }
 
   function visible(el, scope) {
     if (!el || el.hidden || el.closest?.('[hidden],[inert],[aria-hidden="true"]')) return false;
     const css = el.ownerDocument?.defaultView?.getComputedStyle?.(el);
     if (css && (css.display === 'none' || css.visibility === 'hidden')) return false;
-    const rect = el.getBoundingClientRect?.(), clip = clipFor(el, scope);
-    return !!rect && rect.width > 0 && rect.height > 0 && rect.right > clip.left && rect.left < clip.right && rect.bottom > clip.top && rect.top < clip.bottom;
+    const rect = el.getBoundingClientRect?.();
+    // Keyboard bindings describe the logical screen, not only the portion
+    // currently inside the scroll viewport. Off-screen controls remain
+    // reachable by scrolling, so wrapping or scroll position must not remap
+    // their keys. CSS-hidden/inert/zero-size controls are still excluded.
+    return !!rect && rect.width > 0 && rect.height > 0;
   }
 
   function candidates(scope) {

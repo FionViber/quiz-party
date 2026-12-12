@@ -15,6 +15,10 @@ for (const folder of ['audio', 'fonts'])
     recursive: true
   });
 fs.mkdirSync(path.join(out, 'online'), { recursive: true });
+const staleHistoryFactory = path.join(out, 'online', 'history-storage.js');
+const outRelative = path.relative(out, staleHistoryFactory);
+if (outRelative && !outRelative.startsWith('..') && !path.isAbsolute(outRelative) && fs.existsSync(staleHistoryFactory))
+  fs.rmSync(staleHistoryFactory, { force: true });
 fs.mkdirSync(path.join(out, 'assets/vendor'), { recursive: true });
 fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
 for (const name of [
@@ -32,6 +36,10 @@ for (const name of [
   'application.css'
 ])
   fs.copyFileSync(path.join(root, 'online', name), path.join(out, 'online', name));
+const generatedHistoryStore = path.join(out, 'online', 'history-store.js');
+const factorySource = fs.readFileSync(path.join(root, 'src', 'history-storage.js'), 'utf8');
+const adapterSource = fs.readFileSync(path.join(root, 'online', 'history-store.js'), 'utf8');
+fs.writeFileSync(generatedHistoryStore, factorySource + '\n' + adapterSource);
 fs.copyFileSync(path.join(root, 'src/audio.js'), path.join(out, 'online/audio.js'));
 fs.copyFileSync(path.join(root, 'src/player-names.js'), path.join(out, 'online/player-names.js'));
 for (const name of ['html2canvas.min.js', 'html2canvas.LICENSE'])
