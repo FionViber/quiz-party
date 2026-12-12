@@ -335,7 +335,7 @@
       getDraft: () => ({ answerDraft, selectedOption, ballot, busy })
     });
     function results(source = room, live = false) {
-      const display = live && source.startedAt ? { ...source, durationMs: Math.max(0, clockSync.server + performance.now() - source.startedAt) } : source;
+      const display = live && source.startedAt ? { ...source, durationMs: Math.max(0, clockSync.server + performance.now() - clockSync.client - source.startedAt) } : source;
       const summary = root.QuizResults.summary(display, { language }),
         final = source.phase === 'finished',
         readonly = source === archiveRoom;
