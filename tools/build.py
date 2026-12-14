@@ -165,7 +165,8 @@ def build() -> Path:
     packs = load_packs()
     json_text = json.dumps(packs, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
     output = ROOT / 'data' / 'builtin.js'
-    output.write_text('window.NEO_BUILTIN = ' + json_text + ';\n', encoding='utf-8')
+    version = json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version']
+    output.write_text('window.NEO_APP_VERSION = ' + json.dumps(version) + ';\nwindow.NEO_BUILTIN = ' + json_text + ';\n', encoding='utf-8')
     print(f'Updated {output.relative_to(ROOT)}: {len(packs)} packs, {sum(len(p["questions"]) for p in packs)} questions')
     return output
 

@@ -1,6 +1,6 @@
 {
   "name": "quiz-party",
-  "version": "7.0.2",
+  "version": "7.0.3",
   "private": true,
   "main": "desktop/main.cjs",
   "scripts": {

@@ -89,15 +89,34 @@
   const main = $('#main'), dialog = $('#dialog'), modalLayer = $('#modal-layer');
   let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null, desktopLibraryBusy=false;
   const historyFailures=new Set();
+  // Renders replace controls. Restore the same action in its original scope
+  // even when its old DOM node is no longer connected.
+  function rememberFocus(el=document.activeElement) {
+    if(!el?.matches?.('button,input,a[href],[tabindex]'))return null;
+    const scope=dialog.contains(el)?dialog:main.contains(el)?main:$('#header');
+    const data=Object.entries(el.dataset).filter(([key])=>key!=='keyBound'&&key!=='keyPreferred');
+    return {el,scope,data,id:el.id,start:el.selectionStart,end:el.selectionEnd};
+  }
+  function restoreFocus(saved) {
+    if(!saved)return false;
+    const {el,scope,data,id,start,end}=saved;
+    let node=el.isConnected?el:null;
+    if(!node&&(id||data.length))node=[...scope.querySelectorAll('button,input,a[href],[tabindex]')].find(candidate=>
+      candidate.tagName===el.tagName&&candidate.id===id&&data.every(([k,v])=>candidate.dataset[k]===v));
+    if(!node||node.disabled||node.closest('[inert],[hidden]')||!node.getClientRects().length)return false;
+    node.focus({preventScroll:true});
+    if(typeof start==='number')node.setSelectionRange(start,end);
+    return true;
+  }
   let busyFocus;
   const tasks=window.NeoAsyncTasks.create(locked=>{
-    if(locked)busyFocus=document.activeElement;
+    if(locked)busyFocus=rememberFocus();
     syncInteractivity();
     if(!locked){
       flushDeferredUpdates();
       syncKeyboard();
-      const focus=busyFocus?.isConnected&&!busyFocus.closest('[inert]')?busyFocus:(state.modal?dialog.querySelector('button,a,input'):main);
-      focus?.focus({preventScroll:true});busyFocus=null;
+      if(!restoreFocus(busyFocus))(state.modal?dialog.querySelector('button,a,input'):main)?.focus({preventScroll:true});
+      busyFocus=null;
     }
   });
   const flowData = new WeakMap(), flowCache = new Map();
@@ -127,9 +146,7 @@
     if(historyRefreshPending){
       historyRefreshPending=false;
       if(state.view==='home'||state.modal?.type==='history'){
-        const active=document.activeElement, key=active?.dataset?{...active.dataset}:null;
         render();
-        if(key?.action){const same=[...document.querySelectorAll('[data-action]')].find(el=>Object.entries(key).every(([name,value])=>el.dataset[name]===value));same?.focus({preventScroll:true});}
       }
     }
   }
@@ -214,6 +231,7 @@
     rememberFinishedGame();
   }
   function render() {
+    const focus=!moving&&!state.modal?rememberFocus():null;
     reconcileView();header();
     const screen=[state.view,state.game?.current?.qid,state.game?.current?.phase].join(':');
     if(screen!==renderedScreen){const stage=$('#game-stage');if(stage){stage.scrollTop=0;stage.scrollLeft=0;}renderedScreen=screen;}
@@ -225,6 +243,7 @@
     layoutFlows(main);
     initNeoScrollers(main);
     syncInteractivity();syncKeyboard();
+    restoreFocus(focus);
   }
 
   function syncKeyboard() {
@@ -648,8 +667,8 @@
   }
   function openModal(model){
     tasks.invalidate();modalRevision++;Motion.cancel(dialog);modalClosing=false;
-    if(!state.modal&&modalLayer.hidden)lastFocus=document.activeElement;
-    state.modal=model;modalLayer.hidden=false;syncInteractivity();renderDialog();
+    if(!state.modal&&modalLayer.hidden)lastFocus=rememberFocus();
+    state.modal=model;modalLayer.hidden=false;syncInteractivity();renderDialog(true);
     dialog.querySelector('button,a,input')?.focus({preventScroll:true});
     void Motion.play(dialog,[{transform:'translateY(22px)'},{transform:'translateY(0)'}],{duration:180,reduced:reduced()});
   }
@@ -692,7 +711,7 @@
     const finish=()=>{
       if(revision!==modalRevision)return;
       modalClosing=false;modalLayer.hidden=true;syncInteractivity();
-      if(previousFocus?.isConnected&&!tasks.busy)previousFocus.focus({preventScroll:true});
+      if(!tasks.busy&&!moving&&!restoreFocus(previousFocus))main.focus({preventScroll:true});
       syncKeyboard();flushDeferredUpdates();
     };
     if(immediate){finish();return;}
@@ -700,8 +719,12 @@
   }
 
   function confirmModal(title,desc,callback,danger=false,confirmLabel='confirm',params={}) { openModal({type:'confirm',title,desc,callback,danger,confirmLabel,params}); }
-  function renderDialog() {
+  function renderDialog(opening=false) {
     const m=state.modal;if(!m)return;
+    const focus=!opening&&dialog.contains(document.activeElement)?rememberFocus():null;
+    const previousBody=dialog.querySelector('.dialog-body');
+    const samePage=!opening&&previousBody?.dataset?.page===String(m.page||0)&&dialog.classList.contains('modal-'+m.type);
+    const previousScroll=samePage?previousBody.scrollTop:0;
     let title='',body='',actions='',wide=false;
     if(m.type==='rules') {
       title=t('rules');body=['together','buzz','turns'].map((mode,i)=>`<section class="rules-item" style="background:var(--${['yellow','blue','pink'][i]})"><h3>${e(t(mode))}</h3><p>${e(t('rules'+({together:'Together',buzz:'Buzz',turns:'Turns'}[mode])))}</p></section>`).join('');
@@ -751,15 +774,28 @@
     dialog.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>${B('close-modal','','small icon',`aria-label="${e(t('close'))}"`,'cross')}</div><div class="dialog-body">${body}</div>${actions?`<div class="dialog-actions">${actions}</div>`:''}`;
     layoutFlows(dialog);
     syncKeyboard();
+    if(!samePage)dialog.scrollTop=0;
+    if(previousScroll)dialog.querySelector('.dialog-body').scrollTop=previousScroll;
+    dialog.querySelector('.dialog-body').dataset.page=String(m.page||0);
+    if(focus&&!restoreFocus(focus)){
+      const target=dialog.querySelector('[data-action="modal-next"]:not(:disabled),[data-action="modal-prev"]:not(:disabled)')||dialog.querySelector('button:not(:disabled)');
+      target?.focus({preventScroll:true});
+    }
   }
   function modalPages(m,total) {
     return `<div class="row">${B('modal-prev',t('prev'),'small',!(m.page||0)?'disabled':'','back')}<span>${e(t('page',{n:(m.page||0)+1,total}))}</span>${B('modal-next',t('nextPage'),'small',(m.page||0)>=total-1?'disabled':'','arrow')}</div>`;
   }
   function refresh(focusSelector) {
     render();
-    if(focusSelector){const el=(state.modal?dialog:document).querySelector(focusSelector);el?.focus({preventScroll:true});}
+    const focusNode=focusSelector?(state.modal?dialog:document).querySelector(focusSelector):null;
+    if(focusNode){
+      focusNode.focus({preventScroll:true});
+      if(document.documentElement.dataset.input==='keyboard'&&focusNode.matches?.('button')){
+        const region=focusNode.closest('.judge-card,.option-row,.turn-judge-actions')||focusNode;
+        region.scrollIntoView?.({block:'nearest',inline:'nearest'});
+      }
+    }
     if(!reduced()){
-      const focusNode=focusSelector?document.querySelector(focusSelector):null;
       const region=focusNode?.closest('.judge-card,.option-row,.answerer-panel,.count-switch') || main;
       region.animate([{transform:'translateY(5px)'},{transform:'translateY(0)'}],{duration:150,easing:'ease-out'});
     }
@@ -987,7 +1023,7 @@
       return confirmModal('homeConfirm','pauseQuestionDesc',()=>go('home'),false,'confirmReturnHome');
     }
     if(a==='answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)){if(cur.answererLocked)return;if(cur.answerer===Number(target.dataset.player))return;cur.answerer=Number(target.dataset.player);cur.selected=null;cur.judgments.fill(null);return refresh(`[data-action="answerer"][data-player="${cur.answerer}"]`);}
-    if(a==='lock-answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)&&Number.isInteger(cur.answerer)){cur.answererLocked=true;return refresh(`[data-action="lock-answerer"]`);}
+    if(a==='lock-answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)&&Number.isInteger(cur.answerer)){cur.answererLocked=true;return refresh(q.type==='choice'?'.option-index[data-option]':'[data-action="reveal"]');}
     if(a==='option'&&cur?.phase==='answer'&&!C.isCollective(g.mode,q)&&Number.isInteger(cur.answerer)&&(!C.isRace(g.mode,q,g.rulesVersion)||g.rulesVersion<5||cur.answererLocked)&&q.options.includes(target.dataset.option)){cur.selected=target.dataset.option;return refresh(`.option-index[data-option="${cur.selected}"]`);}
     if(a==='reveal')return revealAnswer();
     if(a==='judge-all'&&cur?.phase==='judge'&&C.isCollective(g.mode,q)){for(const i of targets())cur.judgments[i]=target.dataset.result==='true';return refresh(`[data-action="judge-all"][data-result="${target.dataset.result}"]`);}
@@ -1095,22 +1131,21 @@
     if(tile&&!tile.disabled&&tile.dataset.qid!==state.boardCursor){state.boardCursor=tile.dataset.qid;paintBoardSelection();}
   }
   document.addEventListener('focusin',updateBoardPointer);
-  document.addEventListener('input',event=>{
+  function onTextInput(event) {
+    if(event.isComposing)return;
     const target=event.target;
-    if(target.dataset.name!==undefined&&!event.isComposing)updatePlayerName(target);
-    if(target.id==='library-search'){
-      state.library.query=target.value;state.libraryScroll=0;
-      const caret=target.selectionStart;refresh('#library-search');const input=$('#library-search');try{input.setSelectionRange(caret,caret);}catch(_){}
+    if(target.dataset.name!==undefined)updatePlayerName(target);
+    if(target.id==='library-search'&&state.library.query!==target.value){
+      state.library.query=target.value;state.libraryScroll=0;refresh('#library-search');
     }
-  });
+  }
+  document.addEventListener('input',onTextInput);
+  document.addEventListener('compositionend',onTextInput);
   function updatePlayerName(input) {
     const value=Names.normalize(input.value);
     if(input.value!==value)input.value=value;
     state.setup.names[Number(input.dataset.name)]=value;
   }
-  document.addEventListener('compositionend',event=>{
-    if(event.target.dataset.name!==undefined)updatePlayerName(event.target);
-  });
   $('#save-input').addEventListener('change',event=>{const file=event.target.files[0];event.target.value='';void importSaveFile(file).catch(actionError);});
   $('#pack-input').addEventListener('change',event=>{const files=[...event.target.files];event.target.value='';void importFiles(files).catch(actionError);});
   $('#deletions-input').addEventListener('change',event=>{const file=event.target.files[0];event.target.value='';void importDeletions(file).catch(actionError);});

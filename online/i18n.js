@@ -157,7 +157,7 @@
       '现在结束选题投票？只统计已收到的票，无人投票时由主持人选题。',
       '現在結束選題投票？只統計已收到的票，無人投票時由主持人選題。'
     ],
-    scoreReview: ['Check this question’s scores', '核对本题积分', '核對本題積分'],
+    scoreReview: ["Check this question's scores", '核对本题积分', '核對本題積分'],
     scoreReviewHint: [
       'Scores below are pending. Resolve any disagreement now. The host confirms them before moving on.',
       '下方是本题待确认的分数变化。请现在核对或提出异议，主持人确认后才计入总分。',
@@ -288,6 +288,7 @@
     hostSelect: ['Host selects', '主持人选题', '主持人選題'],
     voteSelect: ['Players vote', '玩家投票选题', '玩家投票選題'],
     answerTime: ['Answer time', '答题时间', '答題時間'],
+    second: ['second', '秒', '秒'],
     seconds: ['seconds', '秒', '秒'],
     questionCount: ['Questions', '题数', '題數'],
     categories: ['Categories', '分类', '分類'],
