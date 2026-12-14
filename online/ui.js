@@ -647,7 +647,7 @@
       if (!node) return;
       const serverNow = clockSync.server + performance.now() - clockSync.client;
       const seconds = Math.max(0, Math.ceil((Number(node.dataset.deadline) - serverNow) / 1000));
-      node.textContent = seconds + ' ' + t('seconds');
+      node.textContent = seconds + ' ' + t(seconds === 1 ? 'second' : 'seconds');
       node.classList.toggle('expired', seconds === 0);
     }
     async function work(operation) {
