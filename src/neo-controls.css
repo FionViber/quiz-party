@@ -32,6 +32,8 @@
   line-height: 1.3;
 }
 
+.brand-mark { display: block; flex: none; pointer-events: none; }
+
 /* The ghost treatment fits borderless brand marks and joined segments. */
 @media (hover: hover) {
   html:not([data-input="keyboard"]) :is(.brand, .qp-online-brand):hover {

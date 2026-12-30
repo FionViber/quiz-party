@@ -311,7 +311,8 @@
         final = source.phase === 'finished',
         readonly = source === archiveRoom;
       return (
-        '<section class="qp-stage qp-results" data-results><div class="qp-stage-top"><div><p class="qp-muted">' +
+        '<section class="qp-stage qp-results" data-results><div class="qp-stage-top"><div><p class="qp-muted qp-result-brand">' +
+        '<img class="brand-mark" src="assets/icons/quiz-party.svg" alt="" width="24" height="24">' +
         escape(t('brand')) +
         ' · ' +
         escape(t('builtin')) +

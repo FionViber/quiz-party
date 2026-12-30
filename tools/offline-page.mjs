@@ -19,6 +19,7 @@ export function buildOfflinePage(sourceRoot, { nonce } = {}) {
     const inline = file => fs.readFileSync(path.join(temporary, file), 'utf8').replace(/<\/script/gi, '<\\/script');
     const script = file => '<script' + (nonce ? ' nonce="' + nonce + '"' : '') + '>' + inline(file) + '</script>';
     return fs.readFileSync(path.join(temporary, 'index.html'), 'utf8')
+      .replace(/^[ \t]*<link rel="(?:apple-touch-icon|manifest)"[^>]*>\r?\n/gm, '')
       .replace(/<script[^>]+src="assets\/questions\.js[^"]*"[^>]*><\/script>/g, () => script('assets/questions.js'))
       .replace(/<script[^>]+src="assets\/vendor\/html2canvas\.min\.js[^"]*"[^>]*><\/script>/g, () => script('assets/vendor/html2canvas.min.js'))
       .replace(/<script[^>]+src="assets\/game\.js[^"]*"[^>]*><\/script>/g, () => script('assets/game.js'))

@@ -101,7 +101,7 @@ function createAppRuntime(electron, options = {}) {
         const base = rendererDir;
         const parsed = new URL(request.url); if (parsed.pathname === '/') parsed.pathname = '/index.html';
         const file = await security.resolveAssetRealPath(parsed.href, base);
-        const stat = fs.statSync(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.license': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' }[path.extname(file).toLowerCase()] || 'application/octet-stream';
+        const stat = fs.statSync(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.license': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' }[path.extname(file).toLowerCase()] || 'application/octet-stream';
         return new Response(fs.createReadStream(file), { headers: { 'Content-Type': type, 'Content-Length': String(stat.size), 'Content-Security-Policy': security.makeCsp(readRuntimeNonce(base)) } });
       } catch {
         return new Response('Not found', { status: 404 });
@@ -130,9 +130,10 @@ function createAppRuntime(electron, options = {}) {
     ipcMain.handle('quiz:get-app-info', trusted(() => ({ version: app.getVersion(), userDataDir: root, offline: true })));
   }
   function createWindow() {
-    mainWindow = new BrowserWindow({ width: 1280, height: 820, minWidth: 800, minHeight: 600, backgroundColor: '#f4efe6', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: false, backgroundThrottling: false } });
+    const icon = path.join(rendererDir, 'favicon.ico');
+    mainWindow = new BrowserWindow({ icon, width: 1280, height: 820, minWidth: 800, minHeight: 600, backgroundColor: '#f4efe6', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: false, backgroundThrottling: false } });
     const guardChild = child => { child.webContents.on('will-navigate', (event, url) => { if (!isAboutUrl(url)) event.preventDefault(); }); child.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false)); if (child.webContents.session.setPermissionCheckHandler) child.webContents.session.setPermissionCheckHandler(() => false); child.webContents.session.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*', 'file://*/*'] }, (_details, callback) => callback({ cancel: true })); };
-    mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (isAboutUrl(url)) { const child = new BrowserWindow({ parent: mainWindow, width: 900, height: 700, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false, backgroundThrottling: false } }); guardChild(child); child.loadURL(url); } return { action: 'deny' }; });
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => { if (isAboutUrl(url)) { const child = new BrowserWindow({ icon, parent: mainWindow, width: 900, height: 700, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: false, backgroundThrottling: false } }); guardChild(child); child.loadURL(url); } return { action: 'deny' }; });
     mainWindow.webContents.on('will-navigate', (event, url) => { if (!security.isAppUrl(url)) event.preventDefault(); });
     mainWindow.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     if (mainWindow.webContents.session.setPermissionCheckHandler) mainWindow.webContents.session.setPermissionCheckHandler(() => false);

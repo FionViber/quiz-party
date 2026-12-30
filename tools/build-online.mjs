@@ -10,7 +10,9 @@ const storageNamespace = process.argv[3] || '';
 if (!/^[a-z0-9-]{0,32}$/.test(storageNamespace)) throw new Error('Invalid storage namespace');
 if (!/^https?:\/\//.test(apiBase)) throw new Error('API URL must be HTTP or HTTPS');
 fs.mkdirSync(out, { recursive: true });
-for (const folder of ['audio', 'fonts'])
+for (const file of ['favicon.ico', 'site.webmanifest'])
+  fs.copyFileSync(path.join(root, file), path.join(out, file));
+for (const folder of ['audio', 'fonts', 'icons'])
   fs.cpSync(path.join(root, 'assets', folder), path.join(out, 'assets', folder), {
     recursive: true
   });
@@ -79,6 +81,10 @@ fs.writeFileSync(
 );
 const html =
   '<!doctype html>\n<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>问答派对 · Quiz Party</title>' +
+  '<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">' +
+  '<link rel="icon" href="assets/icons/quiz-party.svg" type="image/svg+xml" sizes="any">' +
+  '<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180">' +
+  '<link rel="manifest" href="site.webmanifest">' +
   '<link rel="preload" href="assets/fonts/SourceHanSansSC-VF.ttf.woff2" as="font" type="font/woff2" crossorigin>' +
   ['online/online.css', 'online/application.css']
     .map((name) => '<link rel="stylesheet" href="' + asset(name) + '">')

@@ -1,0 +1,13 @@
+{
+  "name": "问答派对 · Quiz Party",
+  "short_name": "Quiz Party",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#F5F0E6",
+  "theme_color": "#FFEB3B",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

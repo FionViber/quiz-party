@@ -1,4 +1,4 @@
-# Quiz Party · 问答派对
+# <img src="assets/icons/quiz-party.svg" alt="" width="40" height="40" align="center"> Quiz Party · 问答派对
 
 [单机 · Cloudflare](https://quiz-party-cpt.pages.dev/) · [单机 · GitHub](https://fionviber.github.io/quiz-party/) · [联机 · Cloudflare](https://quiz-party-live.pages.dev/)
 

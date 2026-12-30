@@ -25,6 +25,8 @@ RELEASE_ZIP = f"Quiz-Party-v{VERSION}-Release.zip"
 SOURCE_ZIP = f"Quiz-Party-v{VERSION}-Source.zip"
 
 PUBLIC_ROOT = {
+    "favicon.ico",
+    "site.webmanifest",
     "index.html",
     "config.js",
     "admin.enc.js",
@@ -48,12 +50,15 @@ PUBLIC_ONLINE = {
     "player-names.js",
 }
 PUBLIC_ASSETS = {
+    "icons": {"quiz-party.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"},
     "audio": {"BGM01.mp3"},
     "fonts": {"LICENSE.txt", "SourceHanSansSC-VF.ttf.woff2"},
     "vendor": {"html2canvas.min.js", "html2canvas.LICENSE"},
 }
 PUBLIC_DOCS = {"题库来源与许可.txt", "PageCrypt-LICENSE.txt"}
 SOURCE_ROOT = {
+    "favicon.ico",
+    "site.webmanifest",
     "index.html",
     "README.md",
     "README.html",

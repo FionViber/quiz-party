@@ -25,7 +25,9 @@ def package(output: Path) -> None:
     (output / '.nojekyll').write_text('', encoding='utf-8')
     (output / 'assets/vendor').mkdir(parents=True)
     (output / 'docs').mkdir()
-    for directory in ('audio', 'fonts'):
+    for file in ('favicon.ico', 'site.webmanifest'):
+        shutil.copy2(ROOT / file, output / file)
+    for directory in ('audio', 'fonts', 'icons'):
         shutil.copytree(ROOT / 'assets' / directory, output / 'assets' / directory)
     for name in ('html2canvas.min.js', 'html2canvas.LICENSE'):
         shutil.copy2(ROOT / 'src/vendor' / name, output / 'assets/vendor' / name)

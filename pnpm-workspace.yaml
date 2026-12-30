@@ -8,6 +8,6 @@ minimumReleaseAgeExclude:
 overrides:
   'miniflare>ws': 8.23.2
   'app-builder-lib>semver': 7.8.6
-  'app-builder-lib>minimatch': 11.0.13
-  '@electron/universal>minimatch': 11.0.13
+  'app-builder-lib>minimatch': 11.0.25
+  '@electron/universal>minimatch': 11.0.25
   'tar@^7.5.4': 8.2.3

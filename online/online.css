@@ -135,13 +135,10 @@ p + p {
   font-size: 26px;
   font-weight: 900;
 }
-.qp-online-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  background: #000;
-  color: var(--yellow);
+.qp-result-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .qp-online-header-actions {
   display: flex;
