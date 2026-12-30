@@ -7,7 +7,6 @@
     HISTORY = 'quizparty.online.history.v6' + suffix,
     PREFS = 'quizparty.online.preferences.v6' + suffix;
   const shell = document.getElementById('quiz-online');
-  const localFile = !/^https?:$/.test(location.protocol);
   const landing = new URLSearchParams(location.search);
   const restoreController = new AbortController();
   let ui,
@@ -551,40 +550,12 @@
     send,
     getLanguage: language,
     setLanguage,
-    isLocalFile: () => localFile,
-    openOnline: () => {
-      const url = new URL('https://fionviber.github.io/quiz-party/');
-      url.searchParams.set('online', '1');
-      url.searchParams.set('lang', language());
-      location.assign(url.href);
-    },
     getCategories: () => categories,
     ensureCatalog,
     retryService: () => ensureCatalog({ refresh: true }).catch(() => {}),
     getSession: () => session,
     getState: () => state,
     download,
-    openOffline: async () => {
-      if (!root.QuizAdmin && !(await requestUnlock())) return;
-      root.NeoAudio.configure({ sfx: false, music: false });
-      try {
-        root.QuizKeys.clearPressed?.();
-        root.QuizAccess.openOffline({ language: language() });
-      } catch (error) {
-        root.NeoAudio.configure(prefs);
-        throw error;
-      }
-    },
-    onOfflineClose: (value) => {
-      root.NeoAudio.configure(prefs);
-      root.QuizKeys.clearPressed?.();
-      if (['en', 'zh-Hans', 'zh-Hant'].includes(value)) {
-        setLanguage(value);
-        ui.setLanguage(value);
-      } else ui.render();
-      root.scrollTo?.({ top: 0, left: 0, behavior: 'instant' });
-    },
-    onOfflineLanguage: setLanguage,
     fullscreen: async () => {
       try {
         if (document.fullscreenElement) await document.exitFullscreen();
@@ -614,7 +585,6 @@
     setLanguage(requestedLanguage);
     ui.setLanguage(requestedLanguage);
   }
-  if (!localFile && landing.get('online') === '1') ui.setView('online');
   const historyReady = initializeHistory();
   root.addEventListener('focus', refreshHistory);
   document.addEventListener('click', (event) => {
@@ -633,18 +603,15 @@
     }
     ui.render();
     if (
-      !localFile &&
-      landing.get('online') !== '1' &&
       autoResume &&
       session &&
       (!session.isHost || root.QuizAdmin)
     )
       connect(session);
   })();
-  if (localFile) ui.status('localService');
-  else ensureCatalog().catch(() => {});
+  ensureCatalog().catch(() => {});
   root.addEventListener('online', () => {
-    if (!localFile && serviceFailed && !connection) app.retryService();
+    if (serviceFailed && !connection) app.retryService();
   });
   document.addEventListener('fullscreenchange', () => ui.render());
 })(window);

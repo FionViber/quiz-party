@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { buildOfflinePage } from './offline-page.mjs';
 import { encryptEnvelope, decryptEnvelope, generateSigningKey } from './admin-crypto.mjs';
 
 function arg(name) {
@@ -8,20 +7,18 @@ function arg(name) {
   return index >= 0 ? process.argv[index + 1] : null;
 }
 
-const sourceRoot = resolve(arg('--source') || process.cwd());
-const adminScriptPath = resolve(arg('--admin-script') || join(sourceRoot, 'online/admin.js'));
-const outputDir = resolve(arg('--output') || join(sourceRoot, 'dist'));
-const publicKeyPath = resolve(arg('--public-key') || join(outputDir, 'admin-public-jwk.json'));
 if (!arg('--source') || !arg('--admin-script') || !arg('--output')) {
   throw new Error(
     'Usage: build-admin.mjs --source ROOT --admin-script FILE --output DIR --public-key FILE'
   );
 }
+const adminScriptPath = resolve(arg('--admin-script'));
+const outputDir = resolve(arg('--output'));
+const publicKeyPath = resolve(arg('--public-key') || join(outputDir, 'admin-public-jwk.json'));
 
 const password = readFileSync(0, 'utf8').replace(/\r?\n$/, '');
 if (!password) throw new Error('Administrator password must be provided through stdin');
 mkdirSync(outputDir, { recursive: true });
-const page = buildOfflinePage(sourceRoot);
 {
   const previousPath = join(outputDir, 'admin.enc.json');
   const previousScript = join(outputDir, 'admin.enc.js');
@@ -47,7 +44,6 @@ const page = buildOfflinePage(sourceRoot);
   } else keys = await generateSigningKey();
   const envelope = await encryptEnvelope(
     {
-      offlineHtml: page,
       adminScript: readFileSync(adminScriptPath, 'utf8'),
       adminPrivateKeyJwk: keys.privateKeyJwk
     },

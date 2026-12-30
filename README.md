@@ -1,6 +1,6 @@
 # Quiz Party · 问答派对
 
-[在线游玩 / Play online](https://fionviber.github.io/quiz-party/)
+[单机 · Cloudflare](https://quiz-party-cpt.pages.dev/) · [单机 · GitHub](https://fionviber.github.io/quiz-party/) · [联机 · Cloudflare](https://quiz-party-live.pages.dev/)
 
 [源码构建与部署说明](docs/联机开发与部署.md)
 
@@ -8,13 +8,13 @@
 
 ### 开始前
 
-单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。浏览器创建房间和进入网页单机模式需要管理员解锁。Windows 独立版直接打开即可。
+单机模式供 2–8 人共用屏幕。联机文字模式供 2–32 人各用自己的设备。联机口头轮流模式供 2–8 人各用自己的设备。不参赛的主持人不占玩家名额。单机版直接开始。联机时，创建房间需要管理员解锁，加入房间只需房间码和名字。
 
 开局前确认名单。名字最多 12 个字符，不能重名。开局后名单锁定。迟到者参加下一局。主持人可以参赛，也可以只负责选题、发题、判分和管理。
 
 选择题为 100、200、300、400 分，简答题为 200、400、600、800 分。每局最多 96 题，轮流模式会调整为完整轮次。
 
-成品包解压后打开 index.html，单机模式在本地运行。联机入口会打开在线网站。
+网页单机和 Windows 都能在设置中合并或替换本地题库。网页按浏览器授权读取文件，不支持持续读取时保存导入副本，导出文件进入浏览器下载。
 
 手机和平板可横屏或竖屏游玩，题目按当前界面语言显示。网页管理员解锁时会显示下载和密码验证进度。联机连接失败时可点“重新连接”。Windows 独立版不需要解锁或网络。
 
@@ -130,13 +130,13 @@ Windows 版完全离线运行，不创建房间，也不需要网络。解压发
 
 ### Before you start
 
-Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. The browser application requires administrator access to create a room or enter web offline mode. The standalone Windows edition opens directly.
+Offline mode is for 2–8 players sharing one screen. Online text mode is for 2–32 players on their own devices. Online oral-turn mode is for 2–8 players. A non-playing host uses no player seat. Both solo editions open directly. Hosts unlock room creation. Guests only need a room code and a name.
 
 Agree on the list first. Names must be unique and no longer than 12 characters. The list locks when the game starts. Late arrivals play next game. The host may play or only operate the game.
 
 Multiple-choice questions are worth 100, 200, 300 or 400 points. Short answers are worth 200, 400, 600 or 800. A game has at most 96 questions. Turn-based games use complete cycles.
 
-To use the release package, unzip it and open index.html. Offline mode runs locally. The online button opens the website.
+Both solo editions can merge or replace local banks in Settings. Browsers can reopen permitted files or remember imported copies where file handles are unavailable. Exports are browser downloads.
 
 Phones and tablets work in portrait or landscape, showing questions in the selected language. Web administrator unlock shows download and password-verification progress. If the room connection fails, select Retry connection. The standalone Windows edition needs neither unlock nor a network connection.
 
@@ -234,13 +234,13 @@ Page encryption is based on [PageCrypt](https://github.com/FionViber/pagecrypt).
 
 ### 開始前
 
-單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。瀏覽器建立房間與進入網頁單機模式需要管理員解鎖。Windows 獨立版直接開啟即可。
+單機模式供 2–8 人共用螢幕。連線文字模式供 2–32 人各用自己的裝置。連線口頭輪流模式供 2–8 人使用。不參賽主持人不占玩家名額。單機版直接開始。連線時，建立房間需要管理員解鎖，加入房間只需房間碼和名字。
 
 開始前確認名單。名字最多 12 個字元，不能重複。開始後名單鎖定。遲到者參加下一局。主持人可以參賽，也可以只負責操作。
 
 選擇題為 100、200、300、400 分，簡答題為 200、400、600、800 分。每局最多 96 題，輪流模式會調整為完整輪次。
 
-成品包解壓縮後開啟 index.html，單機模式在本機執行。連線入口會開啟網站。
+網頁單機與 Windows 均可在設定中合併或替換本機題庫。網頁按瀏覽器授權讀取檔案，不支援持續讀取時保留匯入副本。匯出檔案會存入瀏覽器下載。
 
 手機和平板可橫屏或直屏遊玩，題目按目前介面語言顯示。網頁管理員解鎖時會顯示下載與密碼驗證進度。連線失敗時可選「重新連接」。Windows 獨立版不需要解鎖或網絡。
 

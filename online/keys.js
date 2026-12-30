@@ -9,8 +9,8 @@
   };
   const preferred = {
     home: 'Escape',
-    offline: 'Digit1',
-    online: 'Digit2',
+    history: 'Digit3',
+    resume: 'Digit4',
     join: 'Digit1',
     create: 'Digit2',
     back: 'Escape',

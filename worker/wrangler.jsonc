@@ -8,7 +8,7 @@
     "enabled": false
   },
   "vars": {
-    "ALLOWED_ORIGINS": "https://fionviber.github.io",
+    "ALLOWED_ORIGINS": "https://quiz-party-live.pages.dev",
     "ADMIN_PUBLIC_JWK": "{\"key_ops\":[\"verify\"],\"ext\":true,\"kty\":\"EC\",\"x\":\"2AuHW8E2mSG67Hy8aBHZVIX1Mt4DouuxpKGnOBv3OUI\",\"y\":\"TnqeVULUYTPuLcG-tbpkBdG6pd7UuSlEwtr6WT3EbIw\",\"crv\":\"P-256\"}"
   },
   "durable_objects": {

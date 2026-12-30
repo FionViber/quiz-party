@@ -207,7 +207,7 @@
       '这个房间使用旧版规则。已有历史记录会保留，请新建房间。',
       '這個房間使用舊版規則。已有歷史紀錄會保留，請新建房間。'
     ],
-    localService: ['Local mode', '本地运行', '本機執行'],
+
     unlockDownload: ['Downloading administrator content…', '正在下载管理员内容…', '正在下載管理員內容…'],
     unlockDecode: ['Reading encrypted content…', '正在读取加密内容…', '正在讀取加密內容…'],
     unlockVerify: ['Verifying password…', '正在验证密码…', '正在驗證密碼…'],
@@ -215,24 +215,12 @@
     unlockPrepare: ['Preparing the game…', '正在准备游戏…', '正在準備遊戲…'],
     serviceChecking: ['Checking online service…', '正在连接联机服务…', '正在連接連線服務…'],
     retryService: ['Retry connection', '重新连接', '重新連接'],
-    offlineAvailable: ['Offline mode can still be unlocked and played. Online play needs a connection to the room service.', '单机模式仍可解锁游玩。联机模式需要连接房间服务。', '單機模式仍可解鎖遊玩。連線模式需要連接房間服務。'],
+
     serviceReady: ['Online service ready', '联机服务就绪', '連線服務就緒'],
     serviceUnavailable: ['Online service unavailable', '联机服务暂不可用', '連線服務暫不可用'],
-    chooseMode: ['How are we playing?', '今天怎么玩？', '今天怎麼玩？'],
-    chooseModeNote: [
-      'Share one screen, or join from your own device.',
-      '共用一块屏幕，或各自加入同一个房间。',
-      '共用一個螢幕，或各自加入同一個房間。'
-    ],
-    offlineNote: [
-      'Play together on one screen.',
-      '适合电脑或电视，大家共用一块屏幕。',
-      '適合電腦或電視，大家共用一個螢幕。'
-    ],
-    unlockAndPlay: ['Unlock and play', '解锁并进入', '解鎖並進入'],
     adminNeeded: ['Administrator access required', '需要管理员解锁', '需要管理員解鎖'],
     brand: ['Quiz Party', '问答派对', '問答派對'],
-    offline: ['Offline mode', '单机模式', '單機模式'],
+
     online: ['Online mode', '联机模式', '連線模式'],
     unlock: ['Administrator unlock', '管理员解锁', '管理員解鎖'],
     lock: ['Lock administrator mode', '锁定管理员模式', '鎖定管理員模式'],
@@ -241,6 +229,11 @@
       'Join a room or create one with administrator access.',
       '加入房间，或解锁管理员模式后创建房间。',
       '加入房間，或解鎖管理員模式後建立房間。'
+    ],
+    joinOrHost: [
+      'Join a room or create one and invite your friends.',
+      '加入房间，或创建房间邀请朋友。',
+      '加入房間，或建立房間邀請朋友。'
     ],
     hostPlays: ['Host also plays', '主持人参加答题', '主持人參加答題'],
     openResponse: ['How players answer', '作答方式', '作答方式'],
@@ -261,11 +254,6 @@
     history: ['History', '历史记录', '歷史記錄'],
     choiceType: ['Choice', '选择题', '選擇題'],
     openType: ['Short answer', '简答题', '簡答題'],
-    locked: [
-      'Enter the administrator password to unlock offline play and room creation.',
-      '输入管理员密码后才能使用单机模式或创建房间。',
-      '輸入管理員密碼後才能使用單機模式或建立房間。'
-    ],
     join: ['Join a room', '加入房间', '加入房間'],
     create: ['Create a room', '创建房间', '建立房間'],
     password: ['Administrator password', '管理员密码', '管理員密碼'],
@@ -373,9 +361,9 @@
     questions: ['questions', '题', '題'],
     previous: ['Previous', '上一页', '上一頁'],
     nextPage: ['Next', '下一页', '下一頁'],
-    returnHome: ['Mode selection', '模式选择', '模式選擇'],
+    returnHome: ['Online home', '联机首页', '連線首頁'],
     resumeRoom: ['Resume room {code}', '返回房间 {code}', '返回房間 {code}'],
-    openOnlineSite: ['Open online play', '打开联机网站', '開啟連線網站'],
+
     joinHint: [
       'Enter the six-digit code shared by the host.',
       '输入主持人分享的六位房间码。',
@@ -467,7 +455,7 @@
       '结束后的对局会保存在这里。',
       '結束後的對局會儲存在這裡。'
     ],
-    leaveTitle: ['Return to mode selection?', '返回模式选择？', '返回模式選擇？'],
+    leaveTitle: ['Return to online home?', '返回联机首页？', '返回連線首頁？'],
     leaveDescription: [
       'Your seat will be kept. Use Resume room to come back.',
       '会保留你的身份，可通过“返回房间”继续。',

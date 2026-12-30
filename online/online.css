@@ -204,9 +204,6 @@ p + p {
   flex: 1;
   margin: 0;
 }
-.qp-mode-card.offline {
-  background: var(--yellow);
-}
 .qp-mode-card.online {
   background: var(--blue);
 }
@@ -216,9 +213,6 @@ p + p {
 .qp-mode-card .qp-btn {
   background: #fff;
   min-width: 160px;
-}
-.qp-lock-note {
-  font-size: 16px;
 }
 .qp-bottom-actions {
   margin-top: 26px;

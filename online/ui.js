@@ -14,7 +14,7 @@
     const main = shell.querySelector('[data-qp-root]') || shell;
     let language = 'zh-Hans',
       room = null,
-      view = 'entry',
+      view = 'online',
       connectionStatus = { code: 'idle', error: false },
       notice = null,
       serviceError = null,
@@ -93,44 +93,14 @@
         '</div>'
       );
     }
-    function entry() {
-      const unlocked = app.isAdmin(),
-        session = app.isLocalFile?.() ? null : app.getSession?.();
-      return (
-        '<section class="qp-card"><p class="qp-muted">' +
-        escape(t('brand')) +
-        '</p><h1>' +
-        escape(t('chooseMode')) +
-        '</h1><p>' +
-        escape(t('chooseModeNote')) +
-        '</p>' +
-        '<div class="qp-grid two qp-modes"><article class="qp-card qp-mode-card offline"><h2>' +
-        escape(t('offline')) +
-        '</h2><p>' +
-        escape(t('offlineNote')) +
-        (unlocked
-          ? ''
-          : '<br><strong class="qp-lock-note">🔒 ' + escape(t('adminNeeded')) + '</strong>') +
-        '</p>' +
-        button('offline', t(unlocked ? 'continue' : 'unlockAndPlay')) +
-        '</article><article class="qp-card qp-mode-card online"><h2>' +
-        escape(t('online')) +
-        '</h2><p>' +
-        escape(t('joinOrCreate')) +
-        '</p>' +
-        button('online', t(app.isLocalFile?.() ? 'openOnlineSite' : 'enter')) +
-        '</article></div><div class="qp-btn-row qp-bottom-actions">' +
-        (session ? button('resume', t('resumeRoom', { code: session.code }), {}, 'primary') : '') +
-        button('history', t('history')) +
-        '</div></section>'
-      );
-    }
     function onlineEntry() {
+      const session = app.getSession?.();
+      const admin = app.isAdmin();
       return (
         '<section class="qp-card"><h1>' +
         escape(t('online')) +
         '</h1><p>' +
-        escape(t('joinOrCreate')) +
+        escape(t(admin ? 'joinOrHost' : 'joinOrCreate')) +
         '</p><div class="qp-grid two qp-modes">' +
         '<article class="qp-card qp-mode-card join"><h2>' +
         escape(t('join')) +
@@ -142,12 +112,13 @@
         '<article class="qp-card qp-mode-card online"><h2>' +
         escape(t('create')) +
         '</h2><p>' +
-        escape(t(app.isAdmin() ? 'createHint' : 'adminNeeded')) +
+        escape(t(admin ? 'createHint' : 'adminNeeded')) +
         '</p>' +
-        button('create', t(app.isAdmin() ? 'create' : 'unlock')) +
+        button('create', t(admin ? 'create' : 'unlock')) +
         '</article></div>' +
-        '<div class="qp-bottom-actions">' +
-        button('back', t('back')) +
+        '<div class="qp-btn-row qp-bottom-actions">' +
+        (session ? button('resume', t('resumeRoom', { code: session.code }), {}, 'primary') : '') +
+        button('history', t('history')) +
         '</div></section>'
       );
     }
@@ -562,8 +533,7 @@
       const focus = captureFocus();
       header();
       let content = '';
-      if (view === 'entry') content = entry();
-      else if (view === 'online') content = onlineEntry();
+      if (view === 'online') content = onlineEntry();
       else if (view === 'join') content = joinView();
       else if (view === 'admin')
         content = app.getAdminCreateView({
@@ -608,8 +578,8 @@
           button('show-scores', t('showScores')) +
           '</div>';
       main.innerHTML =
-        (serviceError && ['entry', 'online', 'join', 'admin'].includes(view)
-          ? '<section class="qp-alert" role="status"><p>' + escape(root.QuizI18n.error(language, serviceError)) + '</p><p>' + escape(t('offlineAvailable')) + '</p>' + button('retry-service', t('retryService'), { disabled: busy }, 'small') + '</section>'
+        (serviceError && ['online', 'join', 'admin'].includes(view)
+          ? '<section class="qp-alert" role="status"><p>' + escape(root.QuizI18n.error(language, serviceError)) + '</p>' + button('retry-service', t('retryService'), { disabled: busy }, 'small') + '</section>'
           : '') +
         (notice
           ? '<div class="qp-alert ' +
@@ -676,7 +646,7 @@
       app.disconnect({ forget: false });
       room = null;
       archiveRoom = null;
-      view = 'entry';
+      view = 'online';
       notice = null;
       render();
     }
@@ -764,19 +734,8 @@
       if (action === 'settings') return app.requestSettings();
       if (action === 'fullscreen') return app.fullscreen();
       if (action === 'unlock') return app.requestUnlock();
-      if (action === 'offline') return app.openOffline();
-      if (action === 'online') {
-        if (app.isLocalFile?.()) {
-          app.openOnline();
-          return;
-        }
-        view = 'online';
-        notice = null;
-        render();
-        return;
-      }
       if (action === 'back') {
-        view = 'entry';
+        view = 'online';
         notice = null;
         render();
         return;
@@ -1022,7 +981,7 @@
           next?.phase === room?.phase &&
           (room?.hostOnline || !next?.hostOnline);
         room = next ? clone(next) : null;
-        view = room ? (keepStandings ? 'standings' : 'room') : 'entry';
+        view = room ? (keepStandings ? 'standings' : 'room') : 'online';
         notice = null;
         if (room) {
           clockSync = { server: room.serverNow, client: performance.now() };

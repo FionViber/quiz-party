@@ -36,16 +36,24 @@
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   const reads=await Promise.allSettled([window.NeoPackStorage.read(),window.NeoPackStorage.readGamePacks()]);
   const builtins=(window.NEO_BUILTIN||[]).map(C.normalizePack);
-  let desktopLibrary = null, desktopComposite = null;
-  if (Desktop && BankLibrary) {
-    try { desktopLibrary = await Desktop.getLibrary(); desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive); }
-    catch (error) { console.error(error); desktopLibrary = {mode:'merge', entries:[]}; desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive); }
+  let bankProvider=Desktop, bankLoadFailed=false;
+  let localLibrary={mode:'merge',entries:[]};
+  try {
+    if(!bankProvider && window.NeoBrowserLibrary) {
+      bankProvider=await window.NeoBrowserLibrary.create({
+        core:C,archive:Archive,defaultPack:builtins[0],namespace:window.NeoStorageNamespace
+      });
+    }
+    if(bankProvider)localLibrary=await bankProvider.getLibrary();
+  } catch(error) {
+    console.error(error);bankLoadFailed=true;
   }
+  let composite=bankProvider?BankLibrary.compose(builtins,localLibrary,C,Archive):null;
   const historicalBuiltins=HistoricalBuiltin?.list(builtins,Archive)||[];
   const validPacks=value=>(Array.isArray(value)?value:[]).filter(p=>C.validatePack(p).length===0).map(C.normalizePack);
   const imported=[...new Map(validPacks(reads[0].status==='fulfilled'?reads[0].value:[]).map(p=>[p.id,p])).values()];
   let cachedGamePacks=validPacks(reads[1].status==='fulfilled'?reads[1].value:[]);
-  let packs = desktopComposite?.pack ? [desktopComposite.pack] : [...builtins.filter(p => !imported.some(a => a.id === p.id)), ...imported];
+  let packs = composite?.pack ? [composite.pack] : [...builtins.filter(p => !imported.some(a => a.id === p.id)), ...imported];
   const state = {
     lang: C.LANGUAGES.includes(window.NeoInitialLanguage) ? window.NeoInitialLanguage : (C.LANGUAGES.includes(saved.lang) ? saved.lang : 'zh-Hans'),
     prefs: {sfx: saved.prefs?.sfx !== false, music: saved.prefs?.music === true, reduced: saved.prefs?.reduced === true},
@@ -87,7 +95,7 @@
   } catch (_) { restoreFailed=true; }
   const $ = s => document.querySelector(s);
   const main = $('#main'), dialog = $('#dialog'), modalLayer = $('#modal-layer');
-  let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null, desktopLibraryBusy=false;
+  let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null, bankBusy=false;
   const historyFailures=new Set();
   // Renders replace controls. Restore the same action in its original scope
   // even when its old DOM node is no longer connected.
@@ -130,7 +138,7 @@
   }
   function B(action, label, cls = '', extra = '', symbol = '') { return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${symbol ? icon(symbol) : ''}${e(label)}</button>`; }
   function L(action, label, symbol = '', extra = '') { return `<button type="button" class="utility" data-action="${action}" aria-label="${e(label)}" ${extra}>${symbol ? icon(symbol) : ''}<span class="optional-label">${e(label)}</span></button>`; }
-  function knownPacks(){return [...builtins,...packs,...cachedGamePacks,...historicalBuiltins];}
+  function knownPacks(){return [...builtins,...packs,...imported,...cachedGamePacks,...historicalBuiltins];}
   function busy(){return moving||modalClosing||tasks.busy;}
   function syncInteractivity(){
     const locked=tasks.busy||modalClosing;
@@ -333,8 +341,8 @@
     <div class="home-actions"><div class="row">${B('import-save',t('importSave'),'small','','upload')}${B('export-save',t('exportSave'),'small',g?'':'disabled','download')}${B('results-history',t('resultsHistoryCount',{n:state.resultsHistory.length}),'small','','trophy')}</div>${g&&!g.finished?`<div class="resume-inline"><span>${e(t(g.mode))} · ${e(t('completed',{n:activeHistory(g).length}))}</span>${B('resume',t('resume'),'primary small','','arrow')}</div>`:g?.finished?`<div class="resume-inline">${B('resume',t('viewResults'),'small','','trophy')}</div>`:''}</div>`;
   }
   function packTitle(pack) {
-    if (!Desktop) return builtins.some(p=>p.id===pack.id) ? t('builtin') : (pack.title?.[state.lang]||pack.id);
-    const compositeTitle=desktopComposite?.pack?.title?.[state.lang];
+    if (!bankProvider) return builtins.some(p=>p.id===pack.id) ? t('builtin') : (pack.title?.[state.lang]||pack.id);
+    const compositeTitle=composite?.pack?.title?.[state.lang];
     if (compositeTitle && pack.title?.[state.lang]===compositeTitle) return pack.title[state.lang];
     if ([...builtins,...historicalBuiltins].some(p=>p.id===pack.id&&p.version===pack.version&&Archive.fingerprint(p)===Archive.fingerprint(pack))) return t('builtin');
     return pack.title?.[state.lang]||pack.id;
@@ -391,7 +399,7 @@
   function balancePreview(plan,count) {
     const content=plan.feasible?
       `<div class="balance-levels">${plan.counts.map((n,i)=>`<div class="balance-level" data-level="${i+1}" data-count="${n}"><small>${e(t(i<4?'tileChoice':'tileOpen'))}</small><strong>${tierPoints(getPack(),i+1)}</strong><span>× ${n}</span></div>`).join('')}</div><p>${e(t('balanceRatio',{percent:Math.round(plan.choiceCount/count*1000)/10}))}</p>`:
-      `<p class="balance-warning" role="status">${e(t(!selectedCategories().length?'noCategories':Desktop&&desktopLibrary?.mode==='replace'?'balanceUnavailableMerge':'balanceUnavailable'))}</p>`;
+      `<p class="balance-warning" role="status">${e(t(!selectedCategories().length?'noCategories':bankProvider&&localLibrary?.mode==='replace'?'balanceUnavailableMerge':'balanceUnavailable'))}</p>`;
     return `<section class="setup-balance" aria-label="${e(t('balanceTitle'))}"><h2>${e(t('balanceTitle'))}</h2>${content}</section>`;
   }
   function setupView() {
@@ -552,13 +560,9 @@
     }).join('')}</div>${flowPager(group)}</div>`;
   }
 
-  function googleLink(q, fixedKey=false) {
-    if (Desktop) return '';
-    return `<a class="btn small" ${fixedKey?'data-key-preferred="Digit7"':''} href="${e(C.googleURL(q,state.lang))}" target="_blank" rel="noopener noreferrer">${icon('search')}${e(t('google'))}</a>`;
-  }
   function tools(q,packId) {
     const attrs=`data-qid="${e(q.id)}" data-pack="${e(packId)}"`;
-    return `<div class="question-tools">${googleLink(q,true)}${B('hide',t('remove'),'small',attrs+' data-key-preferred="Digit8"','eye')}</div>`;
+    return `<div class="question-tools">${B('hide',t('remove'),'small',attrs+' data-key-preferred="Digit8"','eye')}</div>`;
   }
 
   function canEditJudgment(g,q,cur) {
@@ -672,37 +676,45 @@
     dialog.querySelector('button,a,input')?.focus({preventScroll:true});
     void Motion.play(dialog,[{transform:'translateY(22px)'},{transform:'translateY(0)'}],{duration:180,reduced:reduced()});
   }
-  function desktopLibrarySummary() {
+  function localLibrarySummary() {
     const status = entry => t(entry.status === 'loaded' ? 'bankLoaded' : entry.status === 'missing' ? 'bankMissing' : 'bankInvalid');
-    return (desktopLibrary?.entries || []).map(entry => `<div class="setting-row"><span><strong>${e(entry.name || entry.id || t('localBank'))}</strong><small>${e(status(entry))}${entry.pack?.questions ? ' · ' + e(t('bankQuestionCount',{n:entry.pack.questions.length})) : ''}${entry.path ? ' · ' + e(entry.path) : ''}</small></span>${B('desktop-remove',entry.status==='loaded'?t('forgetBank'):t('cancelLoad'),'small',`data-bank-id="${e(entry.id)}"`,'cross')}</div>`).join('');
+    return (localLibrary?.entries || []).map(entry => `<div class="setting-row"><span><strong>${e(entry.name || entry.id || t('localBank'))}</strong><small>${e(status(entry))}${entry.pack?.questions ? ' · ' + e(t('bankQuestionCount',{n:entry.pack.questions.length})) : ''}${entry.path ? ' · ' + e(entry.path) : ''}</small></span>${B('desktop-remove',entry.status==='loaded'?t('forgetBank'):t('cancelLoad'),'small',`data-bank-id="${e(entry.id)}"`,'cross')}</div>`).join('');
   }
-  async function updateDesktopLibrary(next) {
-    desktopLibrary = next; desktopComposite = BankLibrary.compose(builtins, desktopLibrary, C, Archive);
-    if (desktopComposite.pack) { packs = [desktopComposite.pack]; state.activePack = desktopComposite.pack.id; state.setup.questionCount = normalizeRoundChoice(desktopComposite.pack, state.setup.questionCount); }
-    refresh(); toast(t('libraryUpdated',{n:desktopComposite?.pack?.questions?.length||0}), 5000);
+  async function updateLocalLibrary(next) {
+    localLibrary = next; composite = BankLibrary.compose(builtins, localLibrary, C, Archive);
+    if (composite.pack) { packs = [composite.pack]; state.activePack = composite.pack.id; state.setup.questionCount = normalizeRoundChoice(composite.pack, state.setup.questionCount); }
+    refresh(); toast(t('libraryUpdated',{n:composite?.pack?.questions?.length||0}), 5000);
   }
-  async function selectDesktopBanks(mode) {
-    if (desktopLibraryBusy) return;
-    desktopLibraryBusy=true;
+  async function selectLocalBanks(mode) {
+    if (bankBusy) return;
+    bankBusy=true;
     try {
-      const result = await Desktop.selectBanks(mode, state.lang);
-      if (result?.rejected?.length) { const rejected=result.rejected[0], error=rejected.error||{}; toast(t(desktopBankErrorKey(error.code),{name:rejected.name||rejected.path||error.name||t('localBank')}), 7000); return; }
-      if (!result?.cancelled && result?.library) await updateDesktopLibrary(result.library);
+      const result = await bankProvider.selectBanks(mode, state.lang);
+      if (result?.rejected?.length) { const rejected=result.rejected[0], error=rejected.error||{}; toast(t(bankErrorKey(error.code),{name:rejected.name||rejected.path||error.name||t('localBank')}), 7000); return; }
+      if (!result?.cancelled && result?.library) await updateLocalLibrary(result.library);
     } catch (error) {
       console.error(error);
       const code = error?.code || error?.details?.[0]?.code;
-      toast(t(desktopBankErrorKey(code),{name:error?.details?.[0]?.name||''}), 7000);
-    } finally { desktopLibraryBusy=false; }
+      toast(t(bankErrorKey(code),{name:error?.details?.[0]?.name||''}), 7000);
+    } finally { bankBusy=false; }
   }
-  function desktopBankErrorKey(code) {
-    return code==='library-limit'?'bankLibraryTooLarge':code==='file-size'?'bankFileTooLarge':code==='question-limit'?'bankQuestionLimit':code==='persistence-failed'?'bankPersistenceFailed':code==='invalid-json'?'bankInvalidJson':code==='schema-version'||code==='invalid-bank'?'bankInvalidFormat':code==='path'||code==='not-file'?'bankPathInvalid':'libraryActionFailed';
+  function bankErrorKey(code) {
+    const keys = {
+      'library-limit':'bankLibraryTooLarge', 'path-limit':'bankLibraryTooLarge',
+      'file-size':'bankFileTooLarge', 'question-limit':'bankQuestionLimit',
+      'persistence-failed':'bankPersistenceFailed', 'library-storage-failed':'bankPersistenceFailed',
+      'invalid-json':'bankInvalidJson', 'schema-version':'bankInvalidFormat',
+      'invalid-bank':'bankInvalidFormat', 'core-validation':'bankInvalidFormat', questions:'bankInvalidFormat',
+      path:'bankPathInvalid', 'not-file':'bankPathInvalid', missing:'bankPathInvalid'
+    };
+    return keys[code] || 'libraryActionFailed';
   }
-  async function runDesktopLibraryAction(work) {
-    if (desktopLibraryBusy) return;
-    desktopLibraryBusy=true;
+  async function runLibraryAction(work) {
+    if (bankBusy) return;
+    bankBusy=true;
     try { await work(); }
     catch (error) { console.error(error); const code=error?.code; toast(t(code==='persistence-failed'?'bankPersistenceFailed':'libraryActionFailed'),7000); }
-    finally { desktopLibraryBusy=false; }
+    finally { bankBusy=false; }
   }
   function closeModal(immediate=false){
     if(!state.modal&&!modalClosing)return;
@@ -741,9 +753,9 @@
       if(total>1)actions=modalPages(m,total);
     }
     if(m.type==='settings') {
-      title=t('settingsTitle');const aboutAnchor=Desktop?(state.lang==='en'?'en':state.lang==='zh-Hant'?'tc':'sc'):state.lang.toLowerCase();actions=`<a class="btn small" href="README.html#${aboutAnchor}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>${Desktop?`<div class="setting-row"><strong>${e(t('localBanks'))}</strong>${B('local-banks',t('manageLocalBanks'),'small','','book')}</div>`:''}`;
+      title=t('settingsTitle');const aboutAnchor=state.lang==='en'?'en':state.lang==='zh-Hant'?'tc':'sc';actions=`<a class="btn small" href="README.html#${aboutAnchor}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>${bankProvider?`<div class="setting-row"><strong>${e(t('localBanks'))}</strong>${B('local-banks',t('manageLocalBanks'),'small','','book')}</div>`:''}`;
     }
-    if(m.type==='desktop-library') { title=t('localBanks'); body=`<p>${e(t('localBanksDesc'))}</p><div class="row">${B('desktop-merge',t('addMerge'),'primary small','','upload')}${B('desktop-replace',t('replaceBanks'),'small','','upload')}${B('desktop-refresh',t('refreshBanks'),'small','','refresh')}${B('desktop-reset',t('restoreDefault'),'small','','refresh')}</div><p>${e(t('bankTotalCount',{n:desktopComposite?.pack?.questions?.length||0}))}</p>${desktopLibrarySummary()||`<p>${e(t('noLocalBanks'))}</p>`}`; actions=B('close-modal',t('close')); }
+    if(m.type==='desktop-library') { title=t('localBanks'); body=`<p>${e(t('localBanksDesc'))}</p><div class="row">${B('desktop-merge',t('addMerge'),'primary small','','upload')}${B('desktop-replace',t('replaceBanks'),'small','','upload')}${B('desktop-refresh',t('refreshBanks'),'small','','refresh')}${B('desktop-reset',t('restoreDefault'),'small','','refresh')}</div><p>${e(t('bankTotalCount',{n:composite?.pack?.questions?.length||0}))}</p>${localLibrarySummary()||`<p>${e(t('noLocalBanks'))}</p>`}`; actions=B('close-modal',t('close')); }
     if(m.type==='hide') {
       const q=findQuestion(m.packId,m.qid);title=t('deleteTitle');body=`<p>${e(t('deleteDesc'))}</p><div class="dialog-question-preview">${q?triplePrompt(q,true):''}</div>`;
       actions=B('close-modal',t('cancel'),'')+B('confirm-hide',t('deleteConfirm'),'danger','','eye');
@@ -754,7 +766,7 @@
       const level=C.levels(source).includes(m.level)?m.level:C.levels(source)[0],q=C.variant(source,level);
       wide=true;title=`${q.points} ${t('points')} · ${t(q.type)}`;
       body=`<div class="inspect-formats">${C.levels(source).map(n=>B('inspect-format',`${t(n>4?'open':'choice')} · ${C.variant(source,n).points}`,n===level?'small primary':'small',`data-level="${n}" data-question-type="${n>4?'open':'choice'}" aria-pressed="${n===level}"`)).join('')}</div><section class="question-panel">${triplePrompt(q)}</section>${optionsView(q,null,false,true)}${q.type==='open'?tripleAnswer(q):''}`;
-      actions=googleLink(q)+(isHidden(m.packId,m.qid)?B('restore',t('restore'),'primary small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'refresh'):B('hide',t('remove'),'small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'eye'));
+      actions=(isHidden(m.packId,m.qid)?B('restore',t('restore'),'primary small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'refresh'):B('hide',t('remove'),'small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'eye'));
     }
     if(m.type==='confirm') {
       title=t(m.title,m.params||{});body=`<p>${e(t(m.desc,m.params||{}))}</p>`;actions=B('close-modal',t('cancel'))+B('modal-confirm',t(m.confirmLabel||'confirm',m.params||{}),m.danger?'danger':'primary');
@@ -809,7 +821,7 @@
     const pack=getPack(),count=normalizeRoundChoice(pack,state.setup.questionCount);
     if(count<1||(state.setup.mode!=='turns'&&count<12)){toast(t('needTwelve'));return;}
     const plan=roundPlan(pack,count);
-    if(!plan.feasible){toast(t(Desktop && desktopLibrary?.mode==='replace' ? 'balanceUnavailableMerge' : 'balanceUnavailable'),7000);return;}
+    if(!plan.feasible){toast(t(bankProvider && localLibrary?.mode==='replace' ? 'balanceUnavailableMerge' : 'balanceUnavailable'),7000);return;}
     const players=state.setup.names.slice(0,state.setup.count).map((n,i)=>Names.normalize(n,true)||t('player',{n:i+1}));
     const nameKeys=new Set(),duplicate=players.find(name=>{const key=Names.normalize(name,true).normalize('NFC').toLocaleLowerCase();if(nameKeys.has(key))return true;nameKeys.add(key);return false;});
     if(duplicate){toast(t('duplicateNames'),6000);return;}
@@ -994,11 +1006,11 @@
     if(a==='start')return startGame();
     if(a==='rules'||a==='settings')return openModal({type:a});
     if(a==='local-banks')return openModal({type:'desktop-library'});
-    if(a==='desktop-merge')return selectDesktopBanks('merge');
-    if(a==='desktop-replace')return selectDesktopBanks('replace');
-    if(a==='desktop-refresh')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.getLibrary()));
-    if(a==='desktop-reset')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.resetBanks()));
-    if(a==='desktop-remove')return runDesktopLibraryAction(async()=>updateDesktopLibrary(await Desktop.removeBank(target.dataset.bankId)));
+    if(a==='desktop-merge')return selectLocalBanks('merge');
+    if(a==='desktop-replace')return selectLocalBanks('replace');
+    if(a==='desktop-refresh')return runLibraryAction(async()=>updateLocalLibrary(await bankProvider.getLibrary()));
+    if(a==='desktop-reset')return runLibraryAction(async()=>updateLocalLibrary(await bankProvider.resetBanks()));
+    if(a==='desktop-remove')return runLibraryAction(async()=>updateLocalLibrary(await bankProvider.removeBank(target.dataset.bankId)));
     if(a==='setting'){const key=target.dataset.setting;state.prefs[key]=!state.prefs[key];audio.configure(state.prefs);return refresh();}
     if(a==='fullscreen') {try {if(Desktop){desktopFullscreen=!!(await Desktop.toggleFullscreen());header();syncKeyboard();}else if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast(t('noFullscreen'));}catch(_){toast(t('noFullscreen'));}return;}
     if(a==='home') {if(g&&!g.finished&&['board','question'].includes(state.view))return confirmModal('homeConfirm','homeDesc',()=>go('home'),false,'confirmReturnHome');return go('home');}
@@ -1052,7 +1064,7 @@
     if(a==='restore')return restoreQuestion(target.dataset.pack,target.dataset.qid);
     if(a==='close-modal')return closeModal();
     if(a==='modal-confirm'&&state.modal?.type==='confirm'){const cb=state.modal.callback;closeModal(true);return cb();}
-    if(a==='import'){if(Desktop)return selectDesktopBanks('merge');$('#pack-input').click();return;}
+    if(a==='import'){if(bankProvider)return selectLocalBanks('merge');$('#pack-input').click();return;}
     if(a==='export-pack'){const p=clone(getPack());return downloadJSON(p,builtins.some(b=>b.id===p.id)?'question-bank.json':p.id+'.json');}
     if(a==='export-deletions')return downloadJSON({schemaVersion:1,kind:'partyquiz-hidden',exportedAt:new Date().toISOString(),hidden:Object.values(state.hidden)},'question-hidden.json');
     if(a==='import-deletions'){$('#deletions-input').click();return;}
@@ -1181,5 +1193,5 @@
   document.addEventListener('fullscreenchange',()=>{header();syncKeyboard();});
   render();
   if(restoreFailed)toast(t('cacheRestoreFailed'),9000);
-  else if(historyStorageFailed)toast(t('cacheFail'),9000);
+  else if(historyStorageFailed||bankLoadFailed)toast(t('cacheFail'),9000);
 })();

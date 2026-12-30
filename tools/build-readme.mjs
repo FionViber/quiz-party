@@ -42,7 +42,15 @@ const sections = blocks
       name = block.slice(0, end),
       id = ids[name];
     if (!id) throw new Error('Unknown README language');
-    const body = renderBlocks(block.slice(end));
+    const parts = block.slice(end).split(/(?=^### )/m);
+    const onlineRules = parts.filter(part => /^### (Online |联机|連線|来源与许可|來源與授權|Credits and licenses)/.test(part.trim()));
+    if (onlineRules.length < 3) throw new Error('Online rules missing for ' + name);
+    const intro = {
+      'zh-hans': '创建房间需要管理员解锁。玩家输入六位房间码和名字即可加入。文字作答支持 2–32 人，口述轮流支持 2–8 人。每局结束后自动保存历史记录，可以导出整页成绩图片或导出存档。',
+      'zh-hant': '建立房間需要管理員解鎖。玩家輸入六位房間碼和名字即可加入。文字作答支援 2–32 人，口述輪流支援 2–8 人。每局結束後自動保存歷史紀錄，可匯出整頁成績圖片或存檔。',
+      en: 'Hosts unlock room creation. Players join with a six-digit code and a name. Text play supports 2–32 players and spoken turns support 2–8. Games are saved to History automatically. You can download the results as an image or export a save.'
+    };
+    const body = renderBlocks([intro[id], ...onlineRules].join('\n\n'));
     return (
       '<section id="' +
       id +

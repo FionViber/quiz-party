@@ -7,8 +7,6 @@
   let payload = null;
   let envelope = null;
   let envelopePromise = null;
-  let offlineFrame = null;
-  let offlineObserver = null;
   const MAX_ENCODED_PAYLOAD = Math.ceil((64 * 1024 * 1024) / 3) * 4;
   const timerSet = root.setTimeout || (typeof setTimeout === 'function' ? setTimeout : null);
   const timerClear = root.clearTimeout || (typeof clearTimeout === 'function' ? clearTimeout : null);
@@ -220,10 +218,6 @@
   }
 
   function executeAdmin(clear) {
-    if (clear?.kind === 'offline-only' && typeof clear.offlineHtml === 'string') {
-      root.QuizAdmin = Object.freeze({ offlineOnly: true });
-      return;
-    }
     if (!clear || typeof clear.adminScript !== 'string')
       throw new Error('Administrator module is incomplete');
     const run = new Function('window', clear.adminScript);
@@ -253,7 +247,7 @@
     checkSignal(signal);
     report(onProgress, 'ready');
     executeAdmin(payload);
-    return { unlocked: true, hasOffline: typeof payload.offlineHtml === 'string' };
+    return { unlocked: true };
   }
 
   async function restore({ signal, onProgress } = {}) {
@@ -289,135 +283,10 @@
 
   function lock() {
     payload = null;
-    if (offlineFrame?.closeOffline) offlineFrame.closeOffline();
-    offlineFrame = null;
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch (_) {}
     delete root.QuizAdmin;
-  }
-
-  function openOffline({ language: initialLanguage, standalone = false } = {}) {
-    if (!payload || typeof payload.offlineHtml !== 'string')
-      throw new Error('Administrator mode is locked');
-    if (offlineFrame) return offlineFrame;
-    const container = document.createElement('div');
-    container.className = 'quiz-offline-container';
-    container.style.cssText =
-      'position:fixed;inset:0;z-index:2147483000;background:#f5f0e6;display:flex;flex-direction:column;';
-    const bar = document.createElement('div');
-    bar.className = 'quiz-offline-bar';
-    bar.style.cssText =
-      'height:54px;min-height:54px;display:flex;align-items:center;justify-content:flex-end;padding:8px 16px;background:#f5f0e6;border-bottom:3px solid #000;';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'quiz-offline-close';
-    const language = root.QuizApp?.getLanguage?.() || document.documentElement?.lang || 'zh-Hans';
-    close.textContent =
-      { en: 'Back to mode selection [ ` ]', 'zh-Hant': '返回模式選擇 [ ` ]' }[language] ||
-      '返回模式选择 [ ` ]';
-    close.style.cssText =
-      'padding:7px 14px;background:#fff;border:3px solid #000;box-shadow:4px 4px #000;cursor:pointer;';
-    const frame = document.createElement('iframe');
-    frame.allowFullscreen = true;
-    frame.className = 'quiz-offline-frame';
-    frame.title = 'Quiz Party offline mode';
-    frame.style.cssText = 'display:block;width:100%;height:' + (standalone ? '100%' : 'calc(100% - 54px)') + ';border:0;flex:1;';
-    const initialSettings = { NeoStorageNamespace: namespace };
-    if (['en', 'zh-Hans', 'zh-Hant'].includes(initialLanguage))
-      initialSettings.NeoInitialLanguage = initialLanguage;
-    const nonce = root.QuizConfig?.scriptNonce;
-    if (nonce !== undefined && !/^[A-Za-z0-9_-]{16,80}$/.test(nonce)) throw new Error('Invalid script nonce');
-    frame.srcdoc = payload.offlineHtml.replace(
-      '</head>',
-      '<script' + (nonce ? ' nonce="' + nonce + '"' : '') + '>Object.assign(window,' +
-        JSON.stringify(initialSettings) +
-        ');window.NeoDownload=function(blob,name){return parent.QuizApp.download(blob,name);};' +
-        (standalone && root.QuizDesktopRuntime ? 'window.NeoDesktop=parent.QuizDesktopRuntime;' : '') +
-        '</script></head>'
-    );
-    const closeOffline = () => {
-      if (offlineFrame !== frame) return;
-      offlineObserver?.disconnect();
-      offlineObserver = null;
-      const doc = frame.contentDocument;
-      const finalLanguage = doc?.getElementById?.('main')?.childElementCount
-        ? doc.documentElement.lang
-        : initialLanguage;
-      container.remove();
-      offlineFrame = null;
-      if (application) application.inert = previousInert;
-      if (root.QuizApp?.onOfflineClose) root.QuizApp.onOfflineClose(finalLanguage);
-      else root.QuizApp?.render?.();
-    };
-    close.addEventListener('click', closeOffline);
-    bar.append(close);
-    if (!standalone) container.append(bar);
-    container.append(frame);
-    const application = document.getElementById?.('quiz-online');
-    const previousInert = application?.inert || false;
-    if (application) application.inert = true;
-    document.body.append(container);
-    container.addEventListener('keydown', (event) => {
-      if (
-        !standalone &&
-        event.code === 'Backquote' &&
-        !event.repeat &&
-        !event.target?.matches?.('input,textarea,select,[contenteditable="true"]')
-      ) {
-        event.preventDefault();
-        closeOffline();
-      }
-    });
-    const attachedDocuments = new WeakSet();
-    const attachShortcut = () => {
-      const doc = frame.contentDocument;
-      if (!doc || attachedDocuments.has(doc)) return;
-      attachedDocuments.add(doc);
-      doc.addEventListener('keydown', (event) => {
-        if (standalone) return;
-        if (event.code !== 'Backquote' || event.repeat) return;
-        const target = event.target;
-        if (target?.matches?.('input,textarea,select,[contenteditable="true"]')) return;
-        event.preventDefault();
-        closeOffline();
-      });
-      doc.addEventListener('click', (event) => {
-        const anchor = event.target.closest?.('a[href^="#"]');
-        if (!anchor) return;
-        const id = anchor.getAttribute('href').slice(1),
-          target = doc.getElementById(id);
-        if (!target) return;
-        event.preventDefault();
-        target.focus({ preventScroll: true });
-      });
-      let reportedLanguage;
-      const reportLanguage = () => {
-        if (!doc.getElementById?.('main')?.childElementCount) return;
-        const value = doc.documentElement.lang;
-        if (!['en', 'zh-Hans', 'zh-Hant'].includes(value) || reportedLanguage === value) return;
-        reportedLanguage = value;
-        root.QuizApp?.onOfflineLanguage?.(value);
-        const label = {
-          en: 'Back to mode selection',
-          'zh-Hans': '返回模式选择',
-          'zh-Hant': '返回模式選擇'
-        }[value];
-        close.textContent = label + ' [ ' + String.fromCharCode(96) + ' ]';
-      };
-      if (root.MutationObserver) {
-        offlineObserver?.disconnect();
-        const observer = new root.MutationObserver(reportLanguage);
-        offlineObserver = observer;
-        observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['lang'] });
-      }
-      reportLanguage();
-    };
-    frame.addEventListener('load', attachShortcut);
-    attachShortcut();
-    frame.closeOffline = closeOffline;
-    offlineFrame = frame;
-    return frame;
   }
 
   async function adminProof(challenge) {
@@ -439,5 +308,5 @@
     return b64(signature);
   }
 
-  root.QuizAccess = Object.freeze({ unlock, restore, lock, openOffline, adminProof });
+  root.QuizAccess = Object.freeze({ unlock, restore, lock, adminProof });
 })(window);
