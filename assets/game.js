@@ -4105,7 +4105,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   }
   function header() {
     $('#header').innerHTML = `<div class="topbar-inner">
-      <button class="brand" data-action="home" aria-label="${e(t('home'))}"><span class="brand-mark" aria-hidden="true">?</span><strong>${e(t('brand'))}</strong></button>
+      <button class="brand" data-action="home" aria-label="${e(t('home'))}"><img class="brand-mark" src="assets/icons/quiz-party.svg" width="36" height="36" alt="" draggable="false"><strong>${e(t('brand'))}</strong></button>
       <nav class="header-actions" aria-label="${e(t('headerNavigation'))}">
         <div class="locale-switch" role="group" aria-label="${e(t('uiLanguage'))}">${C.LANGUAGES.map(l=>`<button data-action="lang" data-lang="${l}" lang="${l}" aria-pressed="${state.lang===l}" aria-label="${e(LANG_NAMES[l])}">${SHORT_NAMES[l]}</button>`).join('')}</div>
         ${L('library',t('library'),'book')}${L('rules',t('rules'),'help')}
