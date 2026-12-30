@@ -46,11 +46,11 @@
   function localTitle() { return {en: 'Local question bank', 'zh-Hans': '本地题库', 'zh-Hant': '本地題庫'}; }
   function compose(builtins, library, Core, Archive) {
     const sources = Array.isArray(builtins) ? builtins.filter(Boolean) : [];
-    const defaultPack = sources[0] ? clone(sources[0]) : null;
+    const defaultPack = sources[0] || null;
     const mode = library?.mode === 'replace' ? 'replace' : 'merge';
     const entries = Array.isArray(library?.entries) ? library.entries : [];
     let base = mode === 'merge' ? defaultPack : null;
-    const seen = new Set(base ? [fingerprint(base, Archive)] : []), loaded = [];
+    const seen = new Set(), loaded = [];
     const issues = [];
     for (const entry of entries) {
       if (!entry || typeof entry.id !== 'string' || !ID.test(entry.id)) { issues.push({id: entry?.id, code: 'entryId'}); continue; }
@@ -58,6 +58,7 @@
       const pack = entry.pack;
       if (Array.isArray(pack.questions) && pack.questions.length > 50000) { issues.push({id: entry.id, code: 'questionLimit'}); continue; }
       if (pack.schemaVersion !== 3 || (Core?.validatePack && Core.validatePack(pack).length)) { issues.push({id: entry.id, code: 'invalid'}); continue; }
+      if (base && !seen.size) seen.add(fingerprint(base, Archive));
       const fp = fingerprint(pack, Archive); if (seen.has(fp)) continue; seen.add(fp);
       loaded.push({entry, pack});
     }

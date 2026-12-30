@@ -39,7 +39,9 @@ def package(output: Path) -> None:
     modules = [p for p in scripts if p != 'data/builtin.js' and '/vendor/' not in p]
     javascript = '\n;\n'.join((ROOT / p).read_text(encoding='utf-8') for p in modules)
     (output / 'assets/game.js').write_text(javascript, encoding='utf-8')
-    shutil.copy2(ROOT / 'src/style.css', output / 'assets/game.css')
+    controls = (ROOT / 'src/neo-controls.css').read_text(encoding='utf-8')
+    css = (ROOT / 'src/style.css').read_text(encoding='utf-8')
+    (output / 'assets/game.css').write_text(css.replace('@import "./neo-controls.css";', controls), encoding='utf-8')
     shutil.copy2(ROOT / 'data/builtin.js', output / 'assets/questions.js')
 
     html = re.sub(r'^[ \t]*<script src="[^"\r\n]+"></script>[ \t]*\r?\n?', '', html, flags=re.MULTILINE)

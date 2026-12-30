@@ -522,7 +522,7 @@
     NETWORK_OFFLINE: ['This device is offline. Reconnect to the internet and try again.', '此设备当前没有网络连接，请联网后重试。', '此裝置目前沒有網絡連線，請連網後重試。'],
     REQUEST_CANCELLED: ['Request cancelled.', '已取消请求。', '已取消請求。'],
     ADMIN_LOAD_TIMEOUT: ['The administrator download timed out. Check your connection and try again.', '管理员内容下载超时，请检查网络后重试。', '管理員內容下載逾時，請檢查網絡後重試。'],
-    ADMIN_LOAD_FAILED: ['Administrator content could not be loaded. Retry, or reopen index.html from the fully extracted release package.', '未能加载管理员内容。请重试，或完整解压成品包后重新打开 index.html。', '未能載入管理員內容。請重試，或完整解壓成品包後重新開啟 index.html。'],
+    ADMIN_LOAD_FAILED: ['Admin tools could not load. Check your connection and try again.', '管理员功能加载失败。请检查网络后重试。', '管理員功能載入失敗。請檢查網路後重試。'],
     ADMIN_CRYPTO_UNSUPPORTED: ['Open the HTTPS website in an up-to-date browser to unlock administrator mode.', '请使用新版浏览器打开 HTTPS 网站后解锁管理员模式。', '請使用新版瀏覽器開啟 HTTPS 網站後解鎖管理員模式。'],
     ADMIN_COMPRESSION_UNSUPPORTED: ['This browser cannot open the game package. Update your browser and try again.', '此浏览器无法打开游戏内容，请更新浏览器后重试。', '此瀏覽器無法開啟遊戲內容，請更新瀏覽器後重試。'],
     SERVICE_NOT_CONFIGURED: [

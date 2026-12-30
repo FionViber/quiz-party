@@ -30,7 +30,11 @@
   };
   function icon(name) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">${icons[name] || icons.arrow}</svg>`; }
   function e(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function clone(v) {
+    return typeof structuredClone === 'function'
+      ? structuredClone(v)
+      : JSON.parse(JSON.stringify(v));
+  }
   let saved;
   try { saved = JSON.parse(localStorage.getItem(STORAGE) || '{}'); } catch (_) { saved = {}; }
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
@@ -49,7 +53,8 @@
     console.error(error);bankLoadFailed=true;
   }
   let composite=bankProvider?BankLibrary.compose(builtins,localLibrary,C,Archive):null;
-  const historicalBuiltins=HistoricalBuiltin?.list(builtins,Archive)||[];
+  // Rebuild the previous bank only when a save actually references it.
+  let historicalBuiltins=[];
   const validPacks=value=>(Array.isArray(value)?value:[]).filter(p=>C.validatePack(p).length===0).map(C.normalizePack);
   const imported=[...new Map(validPacks(reads[0].status==='fulfilled'?reads[0].value:[]).map(p=>[p.id,p])).values()];
   let cachedGamePacks=validPacks(reads[1].status==='fulfilled'?reads[1].value:[]);
@@ -84,7 +89,7 @@
   state.hidden = Archive.normalizeHidden(state.hidden);
   try {
     if (saved.game) {
-      const game = Cache.decodeGame(saved.game,knownPacks(),Archive);
+      const game = Cache.decodeGame(saved.game,knownPacks(saved.game.packRef || saved.game.pack),Archive);
       if(C.validatePack(game.pack).length)throw new Error('Invalid cached pack');
       if (!Number.isInteger(game.questionTarget)) game.questionTarget = game.board?.length;
       const portable = Archive.exportSave({...state, game});
@@ -138,7 +143,11 @@
   }
   function B(action, label, cls = '', extra = '', symbol = '') { return `<button type="button" class="btn ${cls}" data-action="${action}" ${extra}>${symbol ? icon(symbol) : ''}${e(label)}</button>`; }
   function L(action, label, symbol = '', extra = '') { return `<button type="button" class="utility" data-action="${action}" aria-label="${e(label)}" ${extra}>${symbol ? icon(symbol) : ''}<span class="optional-label">${e(label)}</span></button>`; }
-  function knownPacks(){return [...builtins,...packs,...imported,...cachedGamePacks,...historicalBuiltins];}
+  function knownPacks(ref){
+    if (ref && HistoricalBuiltin && ref.id===HistoricalBuiltin.OLD_ID && ref.version===HistoricalBuiltin.OLD_VERSION && !historicalBuiltins.length)
+      historicalBuiltins=HistoricalBuiltin.list(builtins,Archive);
+    return [...new Set([...builtins,...packs,...imported,...cachedGamePacks,...historicalBuiltins])];
+  }
   function busy(){return moving||modalClosing||tasks.busy;}
   function syncInteractivity(){
     const locked=tasks.busy||modalClosing;
@@ -216,7 +225,7 @@
     $('#header').innerHTML = `<div class="topbar-inner">
       <button class="brand" data-action="home" aria-label="${e(t('home'))}"><span class="brand-mark" aria-hidden="true">?</span><strong>${e(t('brand'))}</strong></button>
       <nav class="header-actions" aria-label="${e(t('headerNavigation'))}">
-        <div class="locale-switch" aria-label="${e(t('uiLanguage'))}">${C.LANGUAGES.map(l=>`<button data-action="lang" data-lang="${l}" lang="${l}" aria-pressed="${state.lang===l}" aria-label="${e(LANG_NAMES[l])}">${SHORT_NAMES[l]}</button>`).join('')}</div>
+        <div class="locale-switch" role="group" aria-label="${e(t('uiLanguage'))}">${C.LANGUAGES.map(l=>`<button data-action="lang" data-lang="${l}" lang="${l}" aria-pressed="${state.lang===l}" aria-label="${e(LANG_NAMES[l])}">${SHORT_NAMES[l]}</button>`).join('')}</div>
         ${L('library',t('library'),'book')}${L('rules',t('rules'),'help')}
         <button class="utility icon-only" data-action="settings" aria-label="${e(t('settings'))}" data-tooltip="${e(t('settings'))}">${icon('settings')}</button>
         <button class="utility icon-only" data-action="fullscreen" aria-label="${e(t((Desktop?desktopFullscreen:!!document.fullscreenElement)?'exitFull':'full'))}" data-tooltip="${e(t((Desktop?desktopFullscreen:!!document.fullscreenElement)?'exitFull':'full'))}">${icon('fullscreen')}</button>
@@ -332,7 +341,8 @@
   }
   function homeView() {
     const g=state.game;
-    return `<section class="home-hero"><div><div class="kicker">${e(t('heroKicker'))}</div><h1 class="display home-title">${e(t('hero')).replace('\n',state.lang==='en'?' ':'')}</h1><p>${e(t('heroSub'))}</p></div><aside class="hero-aside"><div class="people-line"><strong class="big-range">2–8</strong><div><strong>${e(t('playerUnit'))}</strong><p>${e(t('noPhones'))}</p></div></div></aside></section>
+    const players = e(t('sharedScreen', {range:'2–8'})).replace('2–8','<strong class="big-range">2–8</strong>');
+    return `<section class="home-hero"><h1 class="display home-title">${e(t('hero'))}</h1><p class="people-line">${players}</p></section>
     <section class="mode-grid" aria-label="${e(t('play'))}">
       <article class="mode-card main-mode"><h2>${e(t('together'))}</h2><p>${e(t('togetherDesc'))}</p>${modeStartButton('together')}<span class="mode-note">${e(t('togetherNote'))}</span><span class="playing-cards" aria-hidden="true"><span class="playing-card">1</span><span class="playing-card">2</span><span class="playing-card">3</span></span></article>
       <article class="mode-card buzz-mode"><h2>${e(t('buzz'))}</h2><p>${e(t('buzzDesc'))}</p>${modeStartButton('buzz')}<span class="mode-arrow buzz-symbol" aria-hidden="true">${icon('bolt')}</span></article>
@@ -585,7 +595,7 @@
       ${scoresStrip()}<div style="--prompt-height:${q.type==='choice'&&q.options.length>4?228:280}px" class="question-content ${reveal?'revealed':'answering'} ${q.type==='open'?'is-open':''} ${race?'is-race':''}">
       <section class="question-panel" data-question-type="${q.type}"><div class="question-band"><div class="row"><strong>${e(questionTag(g.pack.questions.find(x=>x.id===q.id),g.pack))}</strong>${questionBadges(q,g.mode)}</div><span class="question-value">${q.points}<small>${e(t('points'))}</small></span></div>${triplePrompt(q)}</section>
       ${!reveal?`<div class="question-instruction">${icon(race?'bolt':all?'users':'card')}<span>${e(instruction)}</span>${!all&&!race?`<strong>${e(t('answerer',{name:g.players[cur.answerer]}))}</strong>`:''}</div>`:''}
-      ${!reveal&&race?`<section class="answerer-panel"><strong>${e(t(lockingRace&&cur.answererLocked?'answererLocked':'whoBuzzed'))}</strong><div class="answerer-buttons">${buzzOrder.map(i=>B('answerer',g.players[i],'small',`data-player="${i}" data-key-preferred="${'Key'+'ASDFGHJK'[i]}" aria-pressed="${cur.answerer===i}" ${lockingRace&&cur.answererLocked?'disabled':''}`)).join('')}${lockingRace&&Number.isInteger(cur.answerer)&&!cur.answererLocked?B('lock-answerer',t('lockAnswerer'),'small','','check'):''}</div></section>`:''}
+      ${!reveal&&race?`<section class="answerer-panel"><strong>${e(t(lockingRace&&cur.answererLocked?'answererLocked':'whoBuzzed'))}</strong><div class="answerer-buttons">${buzzOrder.map(i=>B('answerer',g.players[i],Array.from(g.players[i]).length>8?'small long-name':'small',`data-player="${i}" data-key-preferred="${'Key'+'ASDFGHJK'[i]}" aria-pressed="${cur.answerer===i}" ${lockingRace&&cur.answererLocked?'disabled':''}`)).join('')}${lockingRace&&Number.isInteger(cur.answerer)&&!cur.answererLocked?B('lock-answerer',t('lockAnswerer'),'small','','check'):''}</div></section>`:''}
       ${!reveal&&cur.phase==='answer'?B('pass',t(g.rulesVersion<5?'legacySkip':g.mode==='turns'?'passTurns':all?'passCollective':Number.isInteger(cur.answerer)&&cur.answererLocked?'abandonAnswer':'passRace',{h:C.wrongCost(g.mode,q,g.rulesVersion)}),'small','','cross'):''}
       ${!reveal?optionsView(q,cur,selectable,false):''}
       ${reveal?tripleAnswer(q):''}
@@ -748,7 +758,7 @@
       actions=(total>1?modalPages(m,total):'')+B('categories-done',t('confirm'),'primary');
     }
     if(m.type==='history') {
-      title=t('resultsHistory');const list=[...state.resultsHistory].reverse();const total=Math.max(1,Math.ceil(list.length/5));m.page=Math.min(m.page||0,total-1);
+      title=t('resultsHistory');const list=state.resultsHistory.toReversed();const total=Math.max(1,Math.ceil(list.length/5));m.page=Math.min(m.page||0,total-1);
       body=list.length?`<div class="results-history-list">${list.slice(m.page*5,m.page*5+5).map(item=>`<button class="history-choice" data-action="view-history" data-record="${e(item.id)}"><span><strong>${e(t(item.game.mode))} · ${e(item.game.players.join(' / '))}</strong><small>${e(new Date(item.recordedAt).toLocaleString(state.lang))} · ${e(packTitle(item.game.pack))} · ${e(t('completed',{n:activeHistory(item.game).length}))}</small></span>${icon('arrow')}</button>`).join('')}</div>`:`<p>${e(t('historyEmpty'))}</p>`;
       if(total>1)actions=modalPages(m,total);
     }
@@ -1088,7 +1098,7 @@
     try {
       if(file.size>32*1024*1024)throw ImportErrors.makeError('saveFileLarge');
       const saved=await ImportErrors.readJsonFile(file);if(!tasks.isCurrent(token))return;
-      const checked=Archive.inspectSave(saved,knownPacks(),C);
+      const checked=Archive.inspectSave(saved,knownPacks(saved?.questionPack),C);
       const apply=()=>tasks.run(async()=>{
         if(!await retainGamePack(checked.game.pack))return;
         const incoming=[...checked.resultsHistory];

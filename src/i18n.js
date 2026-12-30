@@ -70,30 +70,15 @@ window.NeoI18n = {
     "确认",
     "確認"
   ],
-  "heroKicker": [
-    "Quiz time with friends",
-    "和朋友一起答题",
-    "和朋友一起答題"
-  ],
   "hero": [
-    "Everyone here?",
-    "都到齐了？",
-    "都到齊了？"
+    "Up for a quiz?",
+    "来一局问答？",
+    "來一局問答？"
   ],
-  "heroSub": [
-    "Gather your friends for a game of trivia.",
-    "叫上朋友，来一局问答。",
-    "叫上朋友，來一局問答。"
-  ],
-  "playerUnit": [
-    "players",
-    "位玩家",
-    "位玩家"
-  ],
-  "noPhones": [
-    "Play together on one screen.",
-    "共用一块屏幕，一起玩。",
-    "共用一個螢幕，一起玩。"
+  "sharedScreen": [
+    "{range} players on one screen",
+    "支持 {range} 位玩家同屏游玩",
+    "支援 {range} 位玩家同螢幕遊玩"
   ],
   "together": [
     "All together",

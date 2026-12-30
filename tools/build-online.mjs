@@ -29,7 +29,6 @@ for (const name of [
   'history.js',
   'history-store.js',
   'results.js',
-  'online.css',
   'access.js',
   'transport.js',
   'main.js',
@@ -40,6 +39,9 @@ const generatedHistoryStore = path.join(out, 'online', 'history-store.js');
 const factorySource = fs.readFileSync(path.join(root, 'src', 'history-storage.js'), 'utf8');
 const adapterSource = fs.readFileSync(path.join(root, 'online', 'history-store.js'), 'utf8');
 fs.writeFileSync(generatedHistoryStore, factorySource + '\n' + adapterSource);
+const controls = fs.readFileSync(path.join(root, 'src/neo-controls.css'), 'utf8');
+const onlineCss = fs.readFileSync(path.join(root, 'online/online.css'), 'utf8');
+fs.writeFileSync(path.join(out, 'online/online.css'), onlineCss.replace('@import "../src/neo-controls.css";', () => controls));
 fs.copyFileSync(path.join(root, 'src/audio.js'), path.join(out, 'online/audio.js'));
 fs.copyFileSync(path.join(root, 'src/player-names.js'), path.join(out, 'online/player-names.js'));
 for (const name of ['html2canvas.min.js', 'html2canvas.LICENSE'])
@@ -77,6 +79,7 @@ fs.writeFileSync(
 );
 const html =
   '<!doctype html>\n<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>问答派对 · Quiz Party</title>' +
+  '<link rel="preload" href="assets/fonts/SourceHanSansSC-VF.ttf.woff2" as="font" type="font/woff2" crossorigin>' +
   ['online/online.css', 'online/application.css']
     .map((name) => '<link rel="stylesheet" href="' + asset(name) + '">')
     .join('') +

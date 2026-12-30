@@ -345,9 +345,9 @@
     return historyCache;
   }
   function cacheHistory(records) {
-    historyCache = records
-      .slice()
-      .sort((a, b) => a.finishedAt - b.finishedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    historyCache = records.toSorted(
+      (a, b) => a.finishedAt - b.finishedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+    );
     persistedHistory.clear();
     for (const record of historyCache) persistedHistory.set(record.id, JSON.stringify(record));
     ui?.refreshHistory?.();

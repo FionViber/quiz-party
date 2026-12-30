@@ -34,3 +34,10 @@
   width: 24px;
   height: 24px;
 }
+@media (max-height: 480px) {
+  .qp-dialog { padding: 14px 18px; max-height: calc(100dvh - 28px); }
+  .qp-dialog-head { margin-bottom: 10px; }
+  .qp-settings, .qp-unlock-form { gap: 8px; }
+  .qp-unlock-form .qp-label { margin: 0; }
+  .qp-unlock-form .qp-field { padding-block: 8px; }
+}
