@@ -375,6 +375,12 @@
       if(mode==='turns' && !Number.isInteger(r.answerer)) throw new Error('Invalid pass record');
       return Array(count).fill(0);
     }
+    const collective=isCollective(mode,q);
+    if (collective) {
+      if (r.answerer!==null || r.judgments.some(v=>typeof v!=='boolean')) throw new Error('Invalid collective record');
+    } else {
+      if (!Number.isInteger(r.answerer) || r.answerer<0 || r.answerer>=count || r.judgments.some((v,i)=>i===r.answerer ? typeof v!=='boolean' : v!==null)) throw new Error('Invalid answer record');
+    }
     const expected=scoreQuestion(mode,q,r.judgments,r.answerer,count,version);
     if(expected.some((v,i)=>v!==r.deltas[i])) throw new Error('Score mismatch');
     return expected;
@@ -1094,6 +1100,11 @@ window.NeoI18n = {
     "Check the details below, then try importing again.",
     "请按以下提示处理后重新导入。",
     "請依下方提示處理後重新匯入。"
+  ],
+  "saveConflict": [
+    "Another window saved a different game. Export this window’s progress before refreshing to load the latest save.",
+    "另一窗口已更新存档。本页进度未保存，请先导出本页存档，再刷新读取最新进度。",
+    "另一視窗已更新存檔。本頁進度未儲存，請先匯出本頁存檔，再重新整理以讀取最新進度。"
   ],
   "cacheFail": [
     "Local saving failed. Before closing, export what you need to keep: game saves from Home, and question packs or hidden lists from the library.",
@@ -3600,6 +3611,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
   const PINNED_GAME_PACKS_KEY = 'game-packs';
   const DB_VERSION = 1;
   const ERROR_CODE = 'packStorageFailed';
+  const OPEN_TIMEOUT_MS = 6000;
 
   function storageError(message, cause) {
     const error = new Error(message || 'Question-pack storage failed');
@@ -3629,13 +3641,20 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
     return idb;
   }
 
-  function openDatabase(idb) {
+  function openDatabase(idb, openTimeoutMs = OPEN_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
       let settled = false;
-      let request;
-      const fail = (message, cause) => { if (!settled) { settled = true; reject(storageError(message, cause)); } };
+      let request, timer;
+      const fail = (message, cause) => { if (!settled) { settled = true; if (timer) clearTimeout(timer); reject(storageError(message, cause)); } };
+      const closeLate = () => { try { request?.result?.close?.(); } catch (_) {} };
       try { request = idb.open(DB_NAME, DB_VERSION); }
       catch (cause) { fail('Could not open question-pack storage', cause); return; }
+      if (Number.isFinite(openTimeoutMs) && openTimeoutMs > 0) {
+        timer = setTimeout(() => {
+          closeLate();
+          fail('Could not open question-pack storage', new Error('IndexedDB open timed out'));
+        }, openTimeoutMs);
+      }
       request.onupgradeneeded = () => {
         try {
           const db = request.result;
@@ -3643,11 +3662,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
         } catch (cause) { fail('Could not initialize question-pack storage', cause); }
       };
       request.onsuccess = () => {
-        if (settled) { try { request.result?.close?.(); } catch (_) {} return; }
-        settled = true; resolve(request.result);
+        if (settled) { closeLate(); return; }
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve(request.result);
       };
-      request.onerror = () => fail('Could not open question-pack storage', request.error);
-      request.onblocked = () => fail('Question-pack storage is blocked by another tab');
+      request.onerror = () => { if (timer) clearTimeout(timer); fail('Could not open question-pack storage', request.error); };
+      request.onblocked = () => { if (timer) clearTimeout(timer); fail('Question-pack storage is blocked by another tab'); };
     });
   }
 
@@ -3696,10 +3717,11 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
     return !!a && !!b && ordered(a) === ordered(b);
   }
 
-  function create(indexedDB) {
+  function create(indexedDB, options = {}) {
+    const openTimeoutMs = Number.isFinite(options.openTimeoutMs) ? options.openTimeoutMs : OPEN_TIMEOUT_MS;
     async function read() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const value = await transaction(db, 'readonly', store => store.get(RECORD_KEY));
         if (value === undefined) return [];
@@ -3711,7 +3733,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
       if (!Array.isArray(packs)) throw storageError('Question packs must be an array');
       const copy = cloneForStorage(packs, 'Question packs could not be prepared for storage');
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         await transaction(db, 'readwrite', store => store.put(copy, RECORD_KEY));
       } finally { close(db); }
@@ -3723,7 +3745,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
     }
     async function readGamePacks() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const values = await transaction(db, 'readonly', store => [store.get(GAME_PACK_KEY), store.get(PINNED_GAME_PACKS_KEY)]);
         const merged = [...pinnedPacks(values?.[0]), ...pinnedPacks(values?.[1])];
@@ -3743,7 +3765,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
         throw storageError('Previous game question pack must be an object or null');
       }
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const preparedPack = pack === null ? null : cloneForStorage(pack, 'Game question pack could not be prepared for storage');
         const next = preparedPack === null ? null : [preparedPack, ...(previousPack && !samePack(preparedPack, previousPack) ? [cloneForStorage(previousPack, 'Previous game question pack could not be prepared for storage')] : [])];
@@ -3762,7 +3784,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
     }
     async function clear() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try { await transaction(db, 'readwrite', store => store.delete(RECORD_KEY)); }
       finally { close(db); }
       return true;
@@ -3770,7 +3792,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;
     return Object.freeze({ read, write, readGamePack, readGamePacks, writeGamePack, clear, dbName: DB_NAME, errorCode: ERROR_CODE });
   }
 
-  const api = { create, DB_NAME, STORE_NAME, RECORD_KEY, GAME_PACK_KEY, PINNED_GAME_PACKS_KEY, DB_VERSION, ERROR_CODE };
+  const api = { create, DB_NAME, STORE_NAME, RECORD_KEY, GAME_PACK_KEY, PINNED_GAME_PACKS_KEY, DB_VERSION, ERROR_CODE, OPEN_TIMEOUT_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NeoPackStorage = create();
 })(typeof window === 'undefined' ? globalThis : window);
@@ -3980,6 +4002,9 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       if(game.finished&&state.resultsHistory.some(item=>item.id===game.id))recordedFinishedGames.add(state.game);
     }
   } catch (_) { restoreFailed=true; }
+  let storedGame = JSON.stringify(saved.game ?? null);
+  let previousLocal = localSnapshot();
+  let conflictWarning = false;
   const $ = s => document.querySelector(s);
   const main = $('#main'), dialog = $('#dialog'), modalLayer = $('#modal-layer');
   let moving = false, toastTimer, cacheWarning = false, lastFocus, setupPlanCache, modalClosing=false, modalRevision=0, pendingHidden=null, bankBusy=false;
@@ -4035,13 +4060,14 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const locked=tasks.busy||modalClosing;
     $('#header').inert=!!state.modal||locked;main.inert=!!state.modal||locked;dialog.inert=locked;
   }
-  function applyHidden(hidden){
+  function syncHiddenFromStorage(hidden){
     state.hidden=hidden;
-    render();persist();
+    previousLocal.hidden=JSON.stringify(hidden);
+    render();
   }
   function flushDeferredUpdates(){
     if(busy())return;
-    if(pendingHidden){const hidden=pendingHidden;pendingHidden=null;applyHidden(hidden);}
+    if(pendingHidden){const hidden=pendingHidden;pendingHidden=null;syncHiddenFromStorage(hidden);}
     if(historyRefreshPending){
       historyRefreshPending=false;
       if(state.view==='home'||state.modal?.type==='history'){
@@ -4055,11 +4081,42 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   function available(pack) { return pack.questions.filter(q => !isHidden(pack.id, q.id)); }
   function remaining(game) { return C.remaining(game,game.pack.questions.filter(q=>isHidden(game.pack.id,q.id)).map(q=>q.id)); }
   function activeHistory(game) { return game.history.filter(h => !h.voided); }
+  function localSnapshot() {
+    const game=state.game?Cache.encodeGame(state.game,knownPacks(),Archive):(restoreFailed?saved.game:null);
+    return {lang:state.lang,activePack:state.activePack,prefs:JSON.stringify(state.prefs),
+      hidden:JSON.stringify(state.hidden),setup:JSON.stringify(state.setup),game:JSON.stringify(game)};
+  }
   function persist() {
-    try { localStorage.setItem(HIDDEN_STORAGE, JSON.stringify(state.hidden)); }
-    catch (_) { if (!cacheWarning) { cacheWarning = true; setTimeout(() => toast(t('cacheFail'), 9000), 100); } }
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({lang:state.lang,prefs:state.prefs,activePack:state.activePack,hidden:state.hidden,game:state.game?Cache.encodeGame(state.game,knownPacks(),Archive):(restoreFailed?saved.game:null),setup:state.setup,resultsHistory:state.resultsHistory}));
+      const local=localSnapshot();
+      let latest;
+      try { latest=JSON.parse(localStorage.getItem(STORAGE)||'{}'); } catch (_) {}
+      if(!latest||typeof latest!=='object'||Array.isArray(latest))latest={};
+      // Only write fields changed here. An idle tab must never roll back a newer round.
+      const next={lang:state.lang,prefs:state.prefs,activePack:state.activePack,hidden:state.hidden,
+        setup:state.setup,game:JSON.parse(local.game),resultsHistory:state.resultsHistory};
+      for(const key of ['lang','prefs','activePack','setup','hidden']){
+        if(Object.hasOwn(latest,key)&&previousLocal[key]===local[key])next[key]=latest[key];
+      }
+      const remote=JSON.stringify(latest.game??null);
+      const diverged=remote!==storedGame&&remote!==local.game;
+      if(diverged){
+        next.game=latest.game??null;
+        if(!conflictWarning&&previousLocal.game!==local.game){
+          conflictWarning=true;
+          setTimeout(()=>toast(t('saveConflict'),9000),100);
+        }
+      }
+      if(Array.isArray(latest.resultsHistory)){
+        const known=new Set(state.resultsHistory.map(item=>item.id));
+        const missing=latest.resultsHistory.filter(item=>item&&!known.has(item.id));
+        if(missing.length)next.resultsHistory=[...state.resultsHistory,...ResultsHistory.normalize(missing,{strict:false})];
+      }
+      if(local.hidden!==previousLocal.hidden||localStorage.getItem(HIDDEN_STORAGE)===null)
+        localStorage.setItem(HIDDEN_STORAGE,local.hidden);
+      localStorage.setItem(STORAGE,JSON.stringify(next));
+      if(!diverged){storedGame=local.game;conflictWarning=false;}
+      previousLocal=local;
     } catch (_) { if (!cacheWarning) { cacheWarning = true; setTimeout(() => toast(t('cacheFail'), 9000), 100); } }
   }
 
@@ -4701,8 +4758,16 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     }
     persist();
   }
-  function setupMode(mode) {
-    const commit=()=>go('setup',()=>{state.setup.mode=mode;});
+  function setupMode(mode,replay) {
+    const commit=()=>go('setup',()=>{
+      state.setup.mode=mode;
+      if(!replay)return;
+      const pack=packs.find(p=>p.id===replay.pack.id);
+      if(pack)state.activePack=pack.id;
+      state.setup.count=replay.players.length;
+      state.setup.names=[...replay.players,...Array(8-replay.players.length).fill('')];
+      state.setup.questionCount=normalizeRoundChoice(getPack(),replay.questionTarget||replay.board.length);
+    });
     if(state.game&&!state.game.finished)confirmModal('newGameWarn','newGameDesc',commit,false,'confirmNewGameSetup');else commit();
   }
   function startGame() {return tasks.run(async()=>{
@@ -4851,7 +4916,8 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       const pattern=/^[A-Za-z0-9._-]{1,120}$/;
       if(data.schemaVersion!==1||!Array.isArray(records)||!records.every(v=>v&&typeof v.packId==='string'&&typeof v.questionId==='string'&&pattern.test(v.packId)&&pattern.test(v.questionId)))throw ImportErrors.makeError('invalidHidden');
       const incoming=Archive.normalizeHidden(Object.fromEntries(records.map(r=>[C.key(r.packId,r.questionId),r])),true);
-      applyHidden(Object.assign(Object.create(null),state.hidden,incoming));toast(t('importedDeletion'));
+      state.hidden=Object.assign(Object.create(null),state.hidden,incoming);
+      refresh();toast(t('importedDeletion'));
     }catch(err){if(!tasks.isCurrent(token))return;console.error(err);openModal({type:'error',errors:[{path:file.name,...ImportErrors.resolveImportError(err,'hidden')}]});}
   }
 
@@ -4903,7 +4969,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     if(a==='fullscreen') {try {if(Desktop){desktopFullscreen=!!(await Desktop.toggleFullscreen());header();syncKeyboard();}else if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast(t('noFullscreen'));}catch(_){toast(t('noFullscreen'));}return;}
     if(a==='home') {if(g&&!g.finished&&['board','question'].includes(state.view))return confirmModal('homeConfirm','homeDesc',()=>go('home'),false,'confirmReturnHome');return go('home');}
     if(a==='resume'){state.resultHistoryId=null;return go(g?.finished?'results':g?.current?'question':'board');}
-    if(a==='replay'){const pack=packs.find(p=>p.id===g.pack.id);if(pack)state.activePack=pack.id;state.setup.mode=g.mode;state.setup.count=g.players.length;state.setup.names=[...g.players,...Array(8-g.players.length).fill('')];state.setup.questionCount=normalizeRoundChoice(getPack(),g.questionTarget||g.board.length);return go('setup');}
+    if(a==='replay')return setupMode(g.mode,g);
     if(a==='library')return openQuestionLibrary();
     if(a==='library-back'){
       if(g&&(state.library.from==='board'||(state.library.from==='question'&&!g.current)))return returnToBoard();
@@ -5072,7 +5138,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     try{
       const value=JSON.parse(event.newValue||'{}');if(!value||Array.isArray(value)||typeof value!=='object')return;
       const hidden=Archive.normalizeHidden(value);
-      if(busy())pendingHidden=hidden;else applyHidden(hidden);
+      if(busy())pendingHidden=hidden;else syncHiddenFromStorage(hidden);
     }catch(_){}
   });
   document.fonts.addEventListener('loadingdone',()=>{flowCache.clear();layoutFlows(main);if(state.modal)layoutFlows(dialog);syncKeyboard();});

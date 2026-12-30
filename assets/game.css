@@ -411,7 +411,7 @@ html[lang="en"] .setup-left .rule-ticket { margin-top:24px; }
 .error-list { margin-top: 16px; }
 .error-list p { border-top: 2px solid var(--ink); padding: 11px 0; font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
 .error-list code { font-size: 16px; font-weight: 700; }
-.toast { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 80; background: var(--ink); color: var(--white); border: 3px solid var(--white); padding: 14px 24px; font-size: 20px; max-width: 1200px; width: max-content; pointer-events: none; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 80; background: var(--ink); color: var(--white); border: 3px solid var(--white); padding: 14px 24px; font-size: 20px; max-width: min(1200px, calc(100% - 24px)); width: max-content; overflow-wrap: anywhere; pointer-events: none; }
 .curtain { position: absolute; inset: 64px 0 0; z-index: 70; background: var(--yellow); border-top: 5px solid var(--ink); pointer-events: all; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; } }
 html[data-reduced="true"] *,html[data-reduced="true"] *::before,html[data-reduced="true"] *::after { animation: none !important; }
@@ -638,6 +638,7 @@ html[lang="en"] .board-tile-tag { font-size: 16px; line-height: 18px; }
   .round-stepper output small { display: inline-block; }
   .balance-levels { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .page-top, .question-top, .question-tools { flex-wrap: wrap; gap: 10px; }
+  .view-board .page-top > .row, .question-top > .row { flex-wrap: wrap; }
   .page-top h1 { font-size: 32px; }
   .scores-strip { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .score-card { padding: 8px; min-height: 60px; }
@@ -761,6 +762,9 @@ html[lang="en"] .board-tile-tag { font-size: 16px; line-height: 18px; }
   .turn-judge-actions { width: 100%; flex-wrap: wrap; gap: 8px; }
   .turn-judge-actions .btn { flex: 0 1 calc(50% - 4px); min-width: 0; white-space: nowrap; }
   .turn-judge-actions .btn svg { display: none; }
+}
+@media (max-width: 374px) {
+  .board-fixed-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (min-width: 701px) and (max-width: 1100px), (min-width: 701px) and (max-height: 620px) {
   .header-actions { width: auto; display: flex; flex-wrap: wrap; }
