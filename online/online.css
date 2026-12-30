@@ -9,7 +9,6 @@
   --pink: #ffb8cf;
   --green: #88e78b;
   --red: #ff6860;
-  --shadow: 5px 5px 0 var(--ink);
   --font: 'Source Han Sans', sans-serif;
 }
 * {
@@ -50,7 +49,7 @@ button {
 }
 button:disabled {
   cursor: not-allowed;
-  background: #dedacf;
+  background: var(--button-fill, #dedacf);
   color: #55514e;
 }
 input[type='checkbox'] {
@@ -111,15 +110,7 @@ p + p {
   background: var(--paper);
   border-bottom: 3px solid #000;
 }
-.qp-online-brand {
-  display: flex;
-  min-height: 42px;
-  align-items: center;
-  gap: 10px;
-  border: none;
-  background: transparent;
-  padding: 0;
-  white-space: nowrap;
+.qp-online-brand [data-qpi="brand"] {
   font-size: 26px;
   font-weight: 900;
 }
@@ -144,7 +135,6 @@ p + p {
 .qp-question {
   background: #fff;
   border: var(--border);
-  box-shadow: var(--shadow);
   padding: 28px;
   min-width: 0;
 }
@@ -205,12 +195,6 @@ p + p {
   font-size: 17px;
   font-weight: 800;
   text-decoration: none;
-}
-.qp-btn.primary {
-  background: var(--yellow);
-}
-.qp-btn.danger {
-  background: var(--red);
 }
 .qp-btn.small {
   min-height: 38px;
@@ -393,10 +377,10 @@ p + p {
   background: #fff;
 }
 .qp-tile[data-type='choice'] {
-  background: var(--yellow);
+  --button-fill: var(--yellow);
 }
 .qp-tile[data-type='open'] {
-  background: var(--pink);
+  --button-fill: var(--pink);
 }
 .qp-tile-title {
   font-size: 30px;
@@ -503,9 +487,6 @@ p + p {
 .qp-option kbd {
   margin-left: auto;
   align-self: center;
-}
-.qp-option.selected {
-  background: var(--yellow);
 }
 .qp-answer-input {
   font-size: 26px;
@@ -750,7 +731,7 @@ p + p {
   .qp-online-header .qp-status {
     order: 5;
   }
-  .qp-online-brand {
+  .qp-online-brand [data-qpi="brand"] {
     font-size: 24px;
   }
   .qp-card,
