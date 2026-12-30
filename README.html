@@ -6,8 +6,8 @@
 <title>问答派对 · Quiz Party</title>
 <link rel="icon" href="favicon.ico?v=8c51b7d1f1" sizes="16x16 32x32 48x48">
 <link rel="icon" href="assets/icons/quiz-party.svg?v=8c51b7d1f1" type="image/svg+xml" sizes="any">
-<style>/* Shared by the standalone, desktop, live and About pages.
-   All controls use one stationary bottom rule. Keep elevation on static panels only. */
+<style>/* Standalone, desktop, live and About pages share flat borders and one
+   stationary bottom line. Only buttons also change fill and foreground. */
 :root {
   --neo-black: #000000;
   --neo-white: #FFFFFF;
@@ -25,8 +25,8 @@
 }
 
 :is(.btn, .mode-start, .qp-btn) {
-  background: var(--neo-white);
-  color: var(--neo-black);
+  background-color: var(--white);
+  color: var(--ink);
   border: 3px solid var(--neo-black);
   cursor: pointer;
   display: inline-flex;
@@ -34,10 +34,43 @@
   line-height: 1.3;
 }
 
+.utility.brand, .qp-btn.qp-online-brand {
+  flex: none;
+  min-height: 44px;
+  gap: 10px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
 .brand-mark { display: block; flex: none; pointer-events: none; }
 
-/* The input and its visible target count as one control. A solid paint layer
-   reserves no space, changes no hit boxes and leaves the selected fill intact. */
+/* White is the default button surface. Primary, danger, dark, selected
+   and coloured board buttons instead highlight on white. */
+:is(.btn, .qp-btn).primary, .round-stepper button, .qp-option.selected {
+  --button-fill: var(--yellow);
+}
+:is(.btn, .qp-btn).danger { --button-fill: var(--red); }
+.btn.dark,
+:is(.locale-switch, .count-switch, .library-tabs, .judge-actions, .turn-judge-actions) button[aria-pressed="true"] {
+  --button-fill: var(--ink);
+  --button-text: var(--white);
+}
+:is(button, [role="button"], a.btn, a.qp-btn, .option-clickable):not(
+  .option-index, [role="switch"], [role="checkbox"], [role="radio"], :disabled, [aria-disabled="true"]
+) {
+  --highlight-fill: var(--ink);
+  --highlight-text: var(--white);
+  &:is(.primary, .danger, .dark, .pack-choice, .board-question-tile, .qp-tile,
+       .option-clickable.selected, .qp-option.selected, .round-stepper button,
+       [aria-pressed="true"]) {
+    --highlight-fill: var(--white);
+    --highlight-text: var(--ink);
+  }
+  background-color: var(--feedback-fill, var(--button-fill, var(--white)));
+  color: var(--feedback-text, var(--button-text, var(--ink)));
+}
+
+/* All interactive targets share the bottom line. Only buttons define the
+   highlight palette, so fields, switches and checkboxes keep their colours. */
 :is(
   button:not(.option-index),
   a[href],
@@ -48,6 +81,8 @@
   .option-clickable, .neo-scroll-rail, .neo-scroll-viewport:focus-visible
 ):not(:disabled, [aria-disabled="true"], [inert] *) {
   --show-control-line: none;
+  --feedback-fill: initial;
+  --feedback-text: initial;
   --line-paint: linear-gradient(currentColor, currentColor);
   &:active,
   &:is(input, select, textarea):focus,
@@ -55,10 +90,14 @@
   html:not([data-input="pointer"]) &:is(.option-clickable, label):has(> :focus-visible),
   html[data-input="keyboard"]:not(:has(:focus-visible)) &:is(.board-selected, .qp-key-selected) {
     --show-control-line: var(--line-paint);
+    --feedback-fill: var(--highlight-fill);
+    --feedback-text: var(--highlight-text);
   }
   @media (hover: hover) {
     html:not([data-input="keyboard"]) &:hover {
       --show-control-line: var(--line-paint);
+      --feedback-fill: var(--highlight-fill);
+      --feedback-text: var(--highlight-text);
     }
   }
   background-image: var(--show-control-line);
