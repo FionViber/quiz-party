@@ -34,19 +34,19 @@ Windows 版完全离线运行，不创建房间，也不需要网络。解压发
 
 4. 操作者揭晓答案，逐人判分并确认积分。
 
-5. 简答题先读题，大家示意后确认抢答者。只有无法分清先后时才按界面优先序处理平手。确认前认错人可以改，确认后不能改。选定玩家作最终回答，再揭晓和判分。
+5. 简答题由最先示意的玩家口头回答。分不清先后时，按屏幕上的轮换顺序决定。点选玩家后就能显示答案，揭晓前可以换人。
 
-6. 无人抢答得 0 分。已锁定的抢答者放弃或答错，按简答题规则扣半分。
+6. 无人抢答记 0 分。抢答者答错或放弃，扣本题分值的一半。
 
 #### 一起抢答
 
 1. 选择“一起抢答”。
 
-2. 读题后大家示意。只有无法分清先后时才按界面优先序处理平手。确认前可以改，确认后不能改。
+2. 读题后，点选最先示意的玩家。分不清先后时，按屏幕上的轮换顺序决定。
 
-3. 选定玩家完成最终回答。选择题由该玩家选项，简答题由该玩家口头回答。
+3. 选择题直接点选答案，简答题由玩家口头回答。显示答案前可以随时换人、改选项。换人会保留已选的答案。
 
-4. 揭晓答案，判分并确认。无人抢答得 0 分。已锁定者放弃或答错，选择题扣半分，简答题也扣半分。
+4. 点击“显示答案”后，作答者和选项同时锁定。核对结果，再确认计分。无人抢答记 0 分，答错或放弃扣本题分值的一半。
 
 #### 轮流回答
 
@@ -156,17 +156,19 @@ The Windows edition is fully offline: it does not create rooms or require a netw
 
 4. Reveal the answer, judge each player and confirm scores.
 
-5. For a short answer, read first. Players signal. Use the interface priority only when the first signal is unclear or tied. Before locking, a mistaken identity may be changed. After locking, it cannot. The selected player gives the final answer, then reveal and judge.
+5. For a short answer, select whoever buzzed first and listen to their answer. If it’s a tie, use the rotating order on screen. You can change the player until you reveal the answer.
 
-6. Nobody signaling scores 0. A locked answerer who passes or is wrong uses the short-answer penalty.
+6. No buzzer scores zero. A wrong answer or giving up costs half the question value.
 
 #### Buzz together
 
 1. Select “Buzz together”.
 
-2. Read the question and let players signal. Confirm who signalled first. Use the displayed rotating order only when the group cannot tell who was first. Change is allowed only before locking.
+2. Read the question and select whoever buzzed first. If it’s a tie, use the rotating order on screen.
 
-3. The selected player answers. Reveal, judge and confirm. Nobody buzzing scores 0. A locked wrong or passed answer loses half for both multiple choice and short answer.
+3. Select an option or listen to the spoken answer. You can change the player or the option before revealing. Changing the player keeps the selected option.
+
+4. Reveal the answer to lock in both the player and the option. Check the result and confirm the score. No buzzer scores zero. A wrong answer or giving up costs half the question value.
 
 #### Take turns
 
@@ -260,19 +262,19 @@ Windows 版完全離線執行，不建立房間，也不需要網絡。解壓發
 
 4. 操作者揭曉答案，逐人判分並確認分數。
 
-5. 簡答題先讀題，大家示意後確認搶答者。只有無法分清先後時才按介面優先序處理平手。確認前認錯人可以改，確認後不能改。選定玩家作最終回答，再揭曉和判分。
+5. 簡答題由最先示意的玩家口頭回答。分不清先後時，按螢幕上的輪換順序決定。點選玩家後就能顯示答案，揭曉前可以換人。
 
-6. 無人搶答得 0 分。已鎖定者棄答或答錯按簡答題規則扣半分。
+6. 無人搶答記 0 分。搶答者答錯或放棄，扣本題分值的一半。
 
 #### 一起搶答
 
 1. 選擇「一起搶答」。
 
-2. 讀題後大家示意，只有無法分清先後時才按介面優先序處理平手。確認前可改，確認後不可改。
+2. 讀題後，點選最先示意的玩家。分不清先後時，按螢幕上的輪換順序決定。
 
-3. 選定玩家回答。選擇題由該玩家選項，簡答題由該玩家口頭回答。
+3. 選擇題直接點選答案，簡答題由玩家口頭回答。顯示答案前可以隨時換人、改選項。換人會保留已選的答案。
 
-4. 揭曉、判分並確認。無人搶答得 0 分。已鎖定者棄答或答錯，選擇題扣半分，簡答題也扣半分。
+4. 點選「顯示答案」後，作答者和選項同時鎖定。核對結果，再確認計分。無人搶答記 0 分，答錯或放棄扣本題分值的一半。
 
 #### 輪流回答
 

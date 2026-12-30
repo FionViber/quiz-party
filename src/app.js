@@ -613,26 +613,43 @@
   function canEditJudgment(g,q,cur) {
     return !!q&&!cur.pass&&(q.type==='open'||C.isCollective(g.mode,q)||(g.rulesVersion<5&&g.mode==='buzz'));
   }
+  function hasAnswerer(game,current) {
+    return Number.isInteger(current.answerer)&&current.answerer>=0&&current.answerer<game.players.length;
+  }
+  function canChooseOption(game,question,current) {
+    return current.phase==='answer'&&question.type==='choice'&&!C.isCollective(game.mode,question)&&hasAnswerer(game,current);
+  }
+  function questionInstruction(game,q,cur) {
+    if(C.isCollective(game.mode,q))return t(cur.collectiveReady?'collectiveReadyHint':'collectiveHint');
+    const name=game.players[cur.answerer];
+    if(C.isRace(game.mode,q)){
+      if(!hasAnswerer(game,cur))return t('chooseBuzzerFirst');
+      if(q.type==='open')return t('raceOpenReady',{n:name});
+      if(!cur.selected)return t('raceChoiceNext',{n:name});
+      return t('raceChoiceReady',{n:name,option:String.fromCharCode(65+q.options.indexOf(cur.selected))});
+    }
+    if(q.type==='open')return t('turnOpenReady',{n:name});
+    return cur.selected?t('turnChoiceReady',{option:String.fromCharCode(65+q.options.indexOf(cur.selected))}):t('turnChoiceNext');
+  }
+  function passAction(game,q,cur) {
+    if(game.mode==='turns')return 'passTurns';
+    if(C.isCollective(game.mode,q))return 'passCollective';
+    return hasAnswerer(game,cur)?'abandonAnswer':'passRace';
+  }
   function questionView() {
     const g=state.game,q=currentQ(),cur=g?.current;
     // A V2 save can be paused before choosing a spoken-answer contestant.
     // Keep recorded answerers, but assign an unanswered turn to the current player.
     if(g.mode==='turns'&&cur.answerer===null)cur.answerer=C.currentPlayer(g);
-    const race=C.isRace(g.mode,q),lockingRace=race&&g.rulesVersion>=5,all=C.isCollective(g.mode,q),reveal=cur.phase!=='answer';
-    const selectable=cur.phase==='answer'&&!all&&Number.isInteger(cur.answerer)&&(!lockingRace||cur.answererLocked===true);
+    const race=C.isRace(g.mode,q),all=C.isCollective(g.mode,q),reveal=cur.phase!=='answer';
     const buzzOrder=Array.from({length:g.players.length},(_,i)=>(i+activeHistory(g).length)%g.players.length);
-    const instruction=lockingRace&&!cur.answererLocked?(cur.answerer===null?t('chooseBuzzerFirst'):t('confirmBuzzerHint',{name:g.players[cur.answerer]})):all?t(cur.collectiveReady?'collectiveReadyHint':'collectiveHint'):(race&&q.type==='choice' ?
-      (cur.answerer===null?t('raceChoiceFirst'):cur.selected?t('raceChoiceReady',{n:g.players[cur.answerer],option:String.fromCharCode(65+q.options.indexOf(cur.selected))}):t('raceChoiceNext',{n:g.players[cur.answerer]})):
-      race&&q.type==='open'?(cur.answerer===null?t('raceOpenFirst'):t('raceOpenReady',{n:g.players[cur.answerer]})):
-      q.type==='open'?t('turnOpenReady',{n:g.players[cur.answerer]}):
-      (cur.selected?t('turnChoiceReady',{option:String.fromCharCode(65+q.options.indexOf(cur.selected))}):t('turnChoiceNext')));
     return `<div class="question-top"><div class="row">${B('question-back',t('back'),'small','','back')}<span class="tag question-type-marker" data-question-type="${q.type}">${e(t(g.mode))}${g.rulesVersion<5?' · '+e(t('legacyRound')):''}</span></div>${reveal?tools(q,g.pack.id):''}</div>
       ${scoresStrip()}<div style="--prompt-height:${q.type==='choice'&&q.options.length>4?228:280}px" class="question-content ${reveal?'revealed':'answering'} ${q.type==='open'?'is-open':''} ${race?'is-race':''}">
       <section class="question-panel" data-question-type="${q.type}"><div class="question-band"><div class="row"><strong>${e(questionTag(g.pack.questions.find(x=>x.id===q.id),g.pack))}</strong>${questionBadges(q,g.mode)}</div><span class="question-value">${q.points}<small>${e(t('points'))}</small></span></div>${triplePrompt(q)}</section>
-      ${!reveal?`<div class="question-instruction">${icon(race?'bolt':all?'users':'card')}<span>${e(instruction)}</span>${!all&&!race?`<strong>${e(t('answerer',{name:g.players[cur.answerer]}))}</strong>`:''}</div>`:''}
-      ${!reveal&&race?`<section class="answerer-panel"><strong>${e(t(lockingRace&&cur.answererLocked?'answererLocked':'whoBuzzed'))}</strong><div class="answerer-buttons">${buzzOrder.map(i=>B('answerer',g.players[i],Array.from(g.players[i]).length>8?'small long-name':'small',`data-player="${i}" data-key-preferred="${'Key'+'ASDFGHJK'[i]}" aria-pressed="${cur.answerer===i}" ${lockingRace&&cur.answererLocked?'disabled':''}`)).join('')}${lockingRace&&Number.isInteger(cur.answerer)&&!cur.answererLocked?B('lock-answerer',t('lockAnswerer'),'small','','check'):''}</div></section>`:''}
-      ${!reveal&&cur.phase==='answer'?B('pass',t(g.rulesVersion<5?'legacySkip':g.mode==='turns'?'passTurns':all?'passCollective':Number.isInteger(cur.answerer)&&cur.answererLocked?'abandonAnswer':'passRace',{h:C.wrongCost(g.mode,q,g.rulesVersion)}),'small','','cross'):''}
-      ${!reveal?optionsView(q,cur,selectable,false):''}
+      ${!reveal?`<div class="question-instruction">${icon(race?'bolt':all?'users':'card')}<span>${e(questionInstruction(g,q,cur))}</span>${!all&&!race?`<strong>${e(t('answerer',{name:g.players[cur.answerer]}))}</strong>`:''}</div>`:''}
+      ${!reveal&&race?`<section class="answerer-panel"><strong>${e(t('whoBuzzed'))}</strong><div class="answerer-buttons">${buzzOrder.map(i=>B('answerer',g.players[i],Array.from(g.players[i]).length>8?'small long-name':'small',`data-player="${i}" data-key-preferred="${'Key'+'ASDFGHJK'[i]}" aria-pressed="${cur.answerer===i}"`)).join('')}</div></section>`:''}
+      ${!reveal?B('pass',t(g.rulesVersion<5?'legacySkip':passAction(g,q,cur),{h:C.wrongCost(g.mode,q,g.rulesVersion)}),'small','','cross'):''}
+      ${!reveal?optionsView(q,cur,canChooseOption(g,q,cur),false):''}
       ${reveal?tripleAnswer(q):''}
       ${cur.phase==='judge'?judgmentView(q,cur):''}${cur.phase==='scored'?scoredView(q,cur):''}</div>
       <div class="question-bottom"><span class="hint">${e(t(C.wrongCost(g.mode,q,g.rulesVersion)>0?'racePenalty':'noPenalty',{p:q.points,h:C.wrongCost(g.mode,q,g.rulesVersion)}))}</span><div class="row">${reveal&&q.type==='choice'?B('inspect',t('viewOptions'),'small',`data-qid="${e(q.id)}" data-pack="${e(g.pack.id)}"`,'card'):''}${(cur.phase==='answer'||cur.phase==='judge'||cur.phase==='scored')?B('void-question',t('voidQuestion'),'small','','cross'):''}${cur.phase==='answer'?B('reveal',t(g.rulesVersion>=5&&all?(cur.collectiveReady?'reveal':'readyToReveal'):'reveal'),'primary',revealBlock(g,q,cur)?'disabled':'','eye'):cur.phase==='judge'?B('commit',t('commit'),'primary',canCommit()?'':'disabled','check'):`${canEditJudgment(g,q,cur)?B('edit',t('editJudgment'),'small','','refresh'):''}${B('next',t('next'),'primary','','arrow')}`}</div></div>`;
@@ -883,7 +900,7 @@
     const tile=g.board.find(x=>x.qid===qid&&x.level===level);
     if(!tile||g.seen.includes(qid)||isHidden(g.pack.id,qid))return;
     const q=C.variant(g.pack.questions.find(x=>x.id===qid),level);
-    return go('question',()=>{state.boardCursor=qid;state.flowPages={};g.seen.push(q.id);g.current={qid:q.id,level:q.level,phase:'answer',selected:null,answerer:g.mode==='turns'?C.currentPlayer(g):null,answererLocked:false,collectiveReady:false,judgments:Array(g.players.length).fill(null)};});
+    return go('question',()=>{state.boardCursor=qid;state.flowPages={};g.seen.push(q.id);g.current={qid:q.id,level:q.level,phase:'answer',selected:null,answerer:g.mode==='turns'?C.currentPlayer(g):null,collectiveReady:false,judgments:Array(g.players.length).fill(null)};});
   }
   function revealAnswer() {
     const g=state.game,q=currentQ(),cur=g.current;
@@ -899,8 +916,7 @@
   }
   function revealBlock(game,question,current) {
     if(C.isCollective(game.mode,question))return null;
-    if(!Number.isInteger(current.answerer)||current.answerer<0||current.answerer>=game.players.length)return 'pickFirst';
-    if(game.rulesVersion>=5&&C.isRace(game.mode,question)&&!current.answererLocked)return 'lockAnswererFirst';
+    if(!hasAnswerer(game,current))return 'pickFirst';
     if(question.type==='choice'&&!question.options.includes(current.selected))return 'optionFirst';
     return null;
   }
@@ -913,13 +929,16 @@
     cur.phase='scored';audio.play(deltas.some(n=>n>0)?'correct':'wrong');refresh();
 
   }
-  function recordPass(reason='pass') {
+  function recordPass() {
     const g=state.game,cur=g?.current,q=currentQ();
-    if(!g||!cur||!q)return;
-    const lockingRace=C.isRace(g.mode,q,g.rulesVersion)&&g.rulesVersion>=5;
-    const deltas=Array(g.players.length).fill(0),judgments=Array(g.players.length).fill(null);
-    if(Number.isInteger(cur.answerer)&&cur.answererLocked&&C.isRace(g.mode,q,g.rulesVersion)){judgments[cur.answerer]=false;const scored=C.scoreQuestion(g.mode,q,judgments,cur.answerer,g.players.length,g.rulesVersion);scored.forEach((value,i)=>{deltas[i]=value;});reason='abandon';}
-    const answerer=lockingRace&&!cur.answererLocked?null:cur.answerer;
+    if(!cur||cur.phase!=='answer'||!q)return;
+    const answerer=cur.answerer,abandoned=passAction(g,q,cur)==='abandonAnswer';
+    const judgments=Array(g.players.length).fill(null);
+    if(abandoned)judgments[answerer]=false;
+    const deltas=abandoned?C.scoreQuestion(g.mode,q,judgments,answerer,g.players.length,g.rulesVersion):Array(g.players.length).fill(0);
+    const reason=abandoned?'abandon':'pass';
+    cur.judgments=judgments.slice();
+    cur.selected=null;
     g.history.push({key:C.key(g.pack.id,q.id),qid:q.id,level:q.level,type:q.type,points:q.points,deltas,judgments,answerer,selected:null,scoredAt:new Date().toISOString(),voided:false,pass:true,passReason:reason});
     cur.pass=true;cur.phase='scored';audio.play('wrong');refresh();
   }
@@ -1084,20 +1103,25 @@
       if(cur?.phase==='scored')return returnToBoard();
       return confirmModal('homeConfirm','pauseQuestionDesc',()=>go('home'),false,'confirmReturnHome');
     }
-    if(a==='answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)){if(cur.answererLocked)return;if(cur.answerer===Number(target.dataset.player))return;cur.answerer=Number(target.dataset.player);cur.selected=null;cur.judgments.fill(null);return refresh(`[data-action="answerer"][data-player="${cur.answerer}"]`);}
-    if(a==='lock-answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)&&Number.isInteger(cur.answerer)){cur.answererLocked=true;return refresh(q.type==='choice'?'.option-index[data-option]':'[data-action="reveal"]');}
-    if(a==='option'&&cur?.phase==='answer'&&!C.isCollective(g.mode,q)&&Number.isInteger(cur.answerer)&&(!C.isRace(g.mode,q,g.rulesVersion)||g.rulesVersion<5||cur.answererLocked)&&q.options.includes(target.dataset.option)){cur.selected=target.dataset.option;return refresh(`.option-index[data-option="${cur.selected}"]`);}
+    if(a==='answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)){
+      const player=Number(target.dataset.player);
+      if(!Number.isInteger(player)||player<0||player>=g.players.length||cur.answerer===player)return;
+      cur.answerer=player;
+      return refresh(`[data-action="answerer"][data-player="${player}"]`);
+    }
+    if(a==='option'&&cur&&canChooseOption(g,q,cur)&&q.options.includes(target.dataset.option)){
+      cur.selected=target.dataset.option;
+      return refresh(`.option-index[data-option="${cur.selected}"]`);
+    }
     if(a==='reveal')return revealAnswer();
     if(a==='judge-all'&&cur?.phase==='judge'&&C.isCollective(g.mode,q)){for(const i of targets())cur.judgments[i]=target.dataset.result==='true';return refresh(`[data-action="judge-all"][data-result="${target.dataset.result}"]`);}
     if(a==='judge'&&cur?.phase==='judge'){const i=Number(target.dataset.player);if(!targets().includes(i))return;cur.judgments[i]=target.dataset.result==='true';return refresh(`[data-action="judge"][data-player="${i}"][data-result="${target.dataset.result}"]`);}
     if(a==='commit')return commitScore();
     if(a==='pass'&&cur?.phase==='answer'){
       if(g.rulesVersion<5)return confirmModal('legacySkip','legacySkipDesc',()=>returnToBoard(),false,'legacySkip');
-      const allPass=C.isCollective(g.mode,q),locked=C.isRace(g.mode,q)&&cur.answererLocked;
-      const title=g.mode==='turns'?'passTurnsTitle':allPass?'passCollectiveTitle':locked?'abandonAnswerTitle':'passRaceTitle';
-      const desc=g.mode==='turns'?'passTurnsDesc':allPass?'passCollectiveDesc':locked?'abandonAnswerDesc':'passRaceDesc';
-      const params=locked?{name:g.players[cur.answerer],h:C.wrongCost(g.mode,q,g.rulesVersion)}:{};
-      return confirmModal(title,desc,()=>recordPass('pass'),false,'confirmPassAnswer',params);
+      const kind=passAction(g,q,cur);
+      const params={name:g.players[cur.answerer],h:C.wrongCost(g.mode,q,g.rulesVersion)};
+      return confirmModal(kind+'Title',kind+'Desc',recordPass,false,'confirmPassAnswer',params);
     }
     if(a==='void-question')return confirmModal('voidQuestionTitle','voidQuestionDesc',voidCurrentQuestion,true,'voidQuestion');
     if(a==='edit'&&cur?.phase==='scored'&&canEditJudgment(g,q,cur)){

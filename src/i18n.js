@@ -180,25 +180,20 @@ window.NeoI18n = {
     "先选出最先示意的玩家。分不清先后时，按下方名单顺序裁决。",
     "先選出最先示意的玩家。分不清先後時，按下方名單順序裁決。"
   ],
-  "confirmBuzzerHint": [
-    "Selected {name}. Confirm this player before they give their final answer.",
-    "已选中 {name}，请先点击“确认作答者”，再由该玩家给出最终答案。",
-    "已選中 {name}，請先按「確認作答者」，再由該玩家給出最終答案。"
-  ],
   "rulesTogether": [
-    "Multiple choice (100, 200, 300, 400 points): choose privately, then show everyone's choices together before revealing the answer. Wrong choices cost nothing. Short answer (200, 400, 600, 800 points): confirm who buzzed first, hear the final answer, then reveal and judge. Correct answers earn full points. Wrong answers or abandoning after buzzing lose half. No buzzer means 0 points.",
-    "选择题（100、200、300、400分）：各自选好答案，准备后同时亮出，再揭晓和记分，答错不扣分。简答题（200、400、600、800分）：确认抢答者，再回答、揭晓和判分。答对加分，答错或锁定后放弃扣一半，无人抢答不扣分。",
-    "選擇題（100、200、300、400分）：各自選好答案，準備後同時亮出，再揭曉和記分，答錯不扣分。簡答題（200、400、600、800分）：確認搶答者，再回答、揭曉和判分。答對加分，答錯或鎖定後放棄扣一半，無人搶答不扣分。"
+    "Multiple choice (100, 200, 300, 400 points). Choose privately, then show your choices together. Wrong answers cost nothing. Short answer (200, 400, 600, 800 points). Select whoever buzzed first. You can change the player until you reveal the answer. A wrong answer or giving up costs half. No buzzer scores zero.",
+    "选择题（100、200、300、400 分）各自选好答案，再同时亮出。答错不扣分。简答题（200、400、600、800 分）由最先抢到的人口头回答。显示答案前可以换人。答错或放弃扣一半，无人抢答记 0 分。",
+    "選擇題（100、200、300、400 分）各自選好答案，再同時亮出。答錯不扣分。簡答題（200、400、600、800 分）由最先搶到的人口頭回答。顯示答案前可以換人。答錯或放棄扣一半，無人搶答記 0 分。"
   ],
   "rulesBuzz": [
-    "For every question, agree who signaled first. If the order is unclear, use the displayed rotating priority. Confirm the player before recording an option or spoken answer. The confirmed player cannot be changed after reveal. A no-answer pass before a player is confirmed costs 0. Abandoning after confirmation costs half. Reveal, judge, then confirm the score.",
-    "每题先现场确认谁最先示意。若分不清先后，按屏幕显示的轮换优先顺序裁决。记录选项或口头回答前先确认作答者，显示答案后不能换人。确认前无人抢答记 0 分，确认作答者后放弃按错扣一半。显示答案、判定后确认积分。",
-    "每題先現場確認誰最先示意。若分不清先後，按螢幕顯示的輪換優先順序裁決。記錄選項或口頭回答前先確認作答者，顯示答案後不能換人。確認前無人搶答記 0 分，確認作答者後放棄按錯扣一半。顯示答案、判定後確認積分。"
+    "Select whoever buzzed first. If it’s a tie, use the rotating order shown on screen. Pick their choice or listen to their spoken answer. You can change the player and choice until you reveal the answer. Correct answers earn full points. A wrong answer or giving up costs half. No buzzer scores zero.",
+    "谁先示意就选谁。分不清先后时，按屏幕上的轮换顺序决定。选择题点选答案，简答题口头回答。显示答案前可以换人、改选项。答对加分，答错或放弃扣一半，无人抢答记 0 分。",
+    "誰先示意就選誰。分不清先後時，按螢幕上的輪換順序決定。選擇題點選答案，簡答題口頭回答。顯示答案前可以換人、改選項。答對加分，答錯或放棄扣一半，無人搶答記 0 分。"
   ],
   "rulesTurns": [
-    "Players take turns in the listed order. The round length is a complete number of turns, so everyone gets the same number of questions. The current player chooses or answers aloud. Reveal only after the answer is locked. A wrong choice costs 0. A wrong short answer costs half. A pass costs 0 and moves to the next player. Confirm the score, then continue. A revealed question cannot be answered again.",
-    "所有题目按玩家顺序轮流回答。本局题数按完整轮次计算，确保每人题数相同。当前玩家选择或口头回答，锁定作答后才能显示答案。选择题答错 0 分，简答题答错扣一半。弃答记 0 分并轮到下一位。确认积分后继续，显示答案后不能重答。",
-    "所有題目依玩家順序輪流回答。本局題數按完整輪次計算，確保每人題數相同。目前玩家選擇或口頭回答，鎖定作答後才能顯示答案。選擇題答錯 0 分，簡答題答錯扣一半。棄答記 0 分並輪到下一位。確認積分後繼續，顯示答案後不能重答。"
+    "Players take turns in the listed order. The round length is a complete number of turns, so everyone gets the same number of questions. The current player chooses or answers aloud. Reveal the answer when the player has finished. A wrong choice costs 0. A wrong short answer costs half. A pass costs 0 and moves to the next player. Confirm the score, then continue. A revealed question cannot be answered again.",
+    "所有题目按玩家顺序轮流回答。本局题数按完整轮次计算，确保每人题数相同。当前玩家选择或口头回答，答完后显示答案。选择题答错 0 分，简答题答错扣一半。弃答记 0 分并轮到下一位。确认积分后继续，显示答案后不能重答。",
+    "所有題目依玩家順序輪流回答。本局題數按完整輪次計算，確保每人題數相同。目前玩家選擇或口頭回答，答完後顯示答案。選擇題答錯 0 分，簡答題答錯扣一半。棄答記 0 分並輪到下一位。確認積分後繼續，顯示答案後不能重答。"
   ],
   "boardTitle": [
     "Which one this time?",
@@ -350,16 +345,6 @@ window.NeoI18n = {
     "谁先示意作答？",
     "誰先示意作答？"
   ],
-  "lockAnswerer": [
-    "Confirm player",
-    "确认作答者",
-    "確認作答者"
-  ],
-  "passAnswer": [
-    "No answer",
-    "无人作答",
-    "無人作答"
-  ],
   "passTurns": [
     "No answer · 0 points",
     "本题不答 · 0分",
@@ -423,34 +408,14 @@ window.NeoI18n = {
     "{name} 放棄作答？"
   ],
   "abandonAnswerDesc": [
-    "The locked answerer loses {h} points.",
-    "已锁定的作答者扣 {h} 分。",
-    "已鎖定的作答者扣 {h} 分。"
-  ],
-  "passAnswerTitle": [
-    "Record no answer?",
-    "记录无人作答？",
-    "記錄無人作答？"
-  ],
-  "passAnswerDesc": [
-    "This question scores 0. A confirmed answerer who abandons is scored as wrong.",
-    "本题记 0 分。已确认作答者放弃则按答错计分。",
-    "本題記 0 分。已確認作答者放棄則按答錯計分。"
+    "{name} will lose {h} points.",
+    "{name} 将扣 {h} 分。",
+    "{name} 將扣 {h} 分。"
   ],
   "confirmPassAnswer": [
     "Confirm",
     "确认",
     "確認"
-  ],
-  "lockAnswererFirst": [
-    "Confirm the answering player before revealing.",
-    "请先确认作答者，再显示答案。",
-    "請先確認作答者，再顯示答案。"
-  ],
-  "answererLocked": [
-    "Answering player locked",
-    "作答者已锁定",
-    "作答者已鎖定"
   ],
   "answerer": [
     "Answering: {name}",
@@ -1149,30 +1114,20 @@ window.NeoI18n = {
     "已选 {option}。点击“显示答案”继续。",
     "已選 {option}。點選「顯示答案」繼續。"
   ],
-  "raceChoiceFirst": [
-    "Select the first player, then choose their answer using its number key or a click.",
-    "先选出最先示意作答的玩家，再按数字键或点击选项记录答案。",
-    "先選出最先示意作答的玩家，再按數字鍵或點選選項記錄答案。"
-  ],
   "raceChoiceNext": [
-    "{n} is answering. Choose their answer using its number key or a click.",
-    "由 {n} 回答。按数字键或点击对应选项记录答案。",
-    "由 {n} 回答。按數字鍵或點選對應選項記錄答案。"
+    "{n} is answering. Click an option or press its number key.",
+    "由 {n} 回答。点击选项或按数字键选择答案。",
+    "由 {n} 回答。點選選項或按數字鍵選擇答案。"
   ],
   "raceChoiceReady": [
-    "{n} chose {option}. Select “Reveal answer” to continue.",
-    "{n} 选择了 {option}。点击“显示答案”继续。",
-    "{n} 選擇了 {option}。點選「顯示答案」繼續。"
-  ],
-  "raceOpenFirst": [
-    "Select the first player. After they answer aloud, select “Reveal answer”.",
-    "先选出最先示意作答的玩家。口头回答后，点击“显示答案”。",
-    "先選出最先示意作答的玩家。口頭回答後，點選「顯示答案」。"
+    "{n} chose {option}. You can change either until you reveal the answer.",
+    "{n} 选了 {option}。显示答案前可以换人、改选项。",
+    "{n} 選了 {option}。顯示答案前可以換人、改選項。"
   ],
   "raceOpenReady": [
-    "Let {n} answer aloud, then select “Reveal answer”.",
-    "由 {n} 口头回答，再点击“显示答案”。",
-    "由 {n} 口頭回答，再點選「顯示答案」。"
+    "{n} answers aloud. You can change the player until you reveal the answer.",
+    "由 {n} 口头回答。显示答案前可以换人。",
+    "由 {n} 口頭回答。顯示答案前可以換人。"
   ],
   "statsTitle": [
     "How did this game go?",
