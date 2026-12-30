@@ -375,6 +375,12 @@
       if(mode==='turns' && !Number.isInteger(r.answerer)) throw new Error('Invalid pass record');
       return Array(count).fill(0);
     }
+    const collective=isCollective(mode,q);
+    if (collective) {
+      if (r.answerer!==null || r.judgments.some(v=>typeof v!=='boolean')) throw new Error('Invalid collective record');
+    } else {
+      if (!Number.isInteger(r.answerer) || r.answerer<0 || r.answerer>=count || r.judgments.some((v,i)=>i===r.answerer ? typeof v!=='boolean' : v!==null)) throw new Error('Invalid answer record');
+    }
     const expected=scoreQuestion(mode,q,r.judgments,r.answerer,count,version);
     if(expected.some((v,i)=>v!==r.deltas[i])) throw new Error('Score mismatch');
     return expected;

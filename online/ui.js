@@ -484,8 +484,11 @@
     function renderStatus() {
       const { code, error } = connectionStatus;
       const message = root.QuizI18n.strings[code] ? t(code) : root.QuizI18n.error(language, code);
-      q('[data-qpi="connection"]').innerHTML =
-        '<span class="qp-dot ' + (error ? 'offline' : '') + '"></span>' + escape(message);
+      const status = q('[data-qpi="connection"]');
+      if (status.textContent !== message || status.dataset.error !== String(error)) {
+        status.dataset.error = String(error);
+        status.innerHTML = '<span class="qp-dot ' + (error ? 'offline' : '') + '"></span>' + escape(message);
+      }
     }
     function captureFocus() {
       const element = document.activeElement;

@@ -702,6 +702,11 @@ window.NeoI18n = {
     "请按以下提示处理后重新导入。",
     "請依下方提示處理後重新匯入。"
   ],
+  "saveConflict": [
+    "Another window saved a different game. Export this window’s progress before refreshing to load the latest save.",
+    "另一窗口已更新存档。本页进度未保存，请先导出本页存档，再刷新读取最新进度。",
+    "另一視窗已更新存檔。本頁進度未儲存，請先匯出本頁存檔，再重新整理以讀取最新進度。"
+  ],
   "cacheFail": [
     "Local saving failed. Before closing, export what you need to keep: game saves from Home, and question packs or hidden lists from the library.",
     "本地保存失败。关闭游戏前，请导出需要保留的数据：存档在主界面导出，题包和隐藏记录在题库导出。",

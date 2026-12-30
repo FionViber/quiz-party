@@ -16,6 +16,7 @@
   const PINNED_GAME_PACKS_KEY = 'game-packs';
   const DB_VERSION = 1;
   const ERROR_CODE = 'packStorageFailed';
+  const OPEN_TIMEOUT_MS = 6000;
 
   function storageError(message, cause) {
     const error = new Error(message || 'Question-pack storage failed');
@@ -45,13 +46,20 @@
     return idb;
   }
 
-  function openDatabase(idb) {
+  function openDatabase(idb, openTimeoutMs = OPEN_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
       let settled = false;
-      let request;
-      const fail = (message, cause) => { if (!settled) { settled = true; reject(storageError(message, cause)); } };
+      let request, timer;
+      const fail = (message, cause) => { if (!settled) { settled = true; if (timer) clearTimeout(timer); reject(storageError(message, cause)); } };
+      const closeLate = () => { try { request?.result?.close?.(); } catch (_) {} };
       try { request = idb.open(DB_NAME, DB_VERSION); }
       catch (cause) { fail('Could not open question-pack storage', cause); return; }
+      if (Number.isFinite(openTimeoutMs) && openTimeoutMs > 0) {
+        timer = setTimeout(() => {
+          closeLate();
+          fail('Could not open question-pack storage', new Error('IndexedDB open timed out'));
+        }, openTimeoutMs);
+      }
       request.onupgradeneeded = () => {
         try {
           const db = request.result;
@@ -59,11 +67,13 @@
         } catch (cause) { fail('Could not initialize question-pack storage', cause); }
       };
       request.onsuccess = () => {
-        if (settled) { try { request.result?.close?.(); } catch (_) {} return; }
-        settled = true; resolve(request.result);
+        if (settled) { closeLate(); return; }
+        settled = true;
+        if (timer) clearTimeout(timer);
+        resolve(request.result);
       };
-      request.onerror = () => fail('Could not open question-pack storage', request.error);
-      request.onblocked = () => fail('Question-pack storage is blocked by another tab');
+      request.onerror = () => { if (timer) clearTimeout(timer); fail('Could not open question-pack storage', request.error); };
+      request.onblocked = () => { if (timer) clearTimeout(timer); fail('Question-pack storage is blocked by another tab'); };
     });
   }
 
@@ -112,10 +122,11 @@
     return !!a && !!b && ordered(a) === ordered(b);
   }
 
-  function create(indexedDB) {
+  function create(indexedDB, options = {}) {
+    const openTimeoutMs = Number.isFinite(options.openTimeoutMs) ? options.openTimeoutMs : OPEN_TIMEOUT_MS;
     async function read() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const value = await transaction(db, 'readonly', store => store.get(RECORD_KEY));
         if (value === undefined) return [];
@@ -127,7 +138,7 @@
       if (!Array.isArray(packs)) throw storageError('Question packs must be an array');
       const copy = cloneForStorage(packs, 'Question packs could not be prepared for storage');
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         await transaction(db, 'readwrite', store => store.put(copy, RECORD_KEY));
       } finally { close(db); }
@@ -139,7 +150,7 @@
     }
     async function readGamePacks() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const values = await transaction(db, 'readonly', store => [store.get(GAME_PACK_KEY), store.get(PINNED_GAME_PACKS_KEY)]);
         const merged = [...pinnedPacks(values?.[0]), ...pinnedPacks(values?.[1])];
@@ -159,7 +170,7 @@
         throw storageError('Previous game question pack must be an object or null');
       }
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try {
         const preparedPack = pack === null ? null : cloneForStorage(pack, 'Game question pack could not be prepared for storage');
         const next = preparedPack === null ? null : [preparedPack, ...(previousPack && !samePack(preparedPack, previousPack) ? [cloneForStorage(previousPack, 'Previous game question pack could not be prepared for storage')] : [])];
@@ -178,7 +189,7 @@
     }
     async function clear() {
       const idb = indexedDBFor(indexedDB);
-      const db = await openDatabase(idb);
+      const db = await openDatabase(idb, openTimeoutMs);
       try { await transaction(db, 'readwrite', store => store.delete(RECORD_KEY)); }
       finally { close(db); }
       return true;
@@ -186,7 +197,7 @@
     return Object.freeze({ read, write, readGamePack, readGamePacks, writeGamePack, clear, dbName: DB_NAME, errorCode: ERROR_CODE });
   }
 
-  const api = { create, DB_NAME, STORE_NAME, RECORD_KEY, GAME_PACK_KEY, PINNED_GAME_PACKS_KEY, DB_VERSION, ERROR_CODE };
+  const api = { create, DB_NAME, STORE_NAME, RECORD_KEY, GAME_PACK_KEY, PINNED_GAME_PACKS_KEY, DB_VERSION, ERROR_CODE, OPEN_TIMEOUT_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NeoPackStorage = create();
 })(typeof window === 'undefined' ? globalThis : window);
