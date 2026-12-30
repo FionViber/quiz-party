@@ -4,8 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>问答派对 · Quiz Party</title>
-<link rel="icon" href="favicon.ico?v=7514a38d08" sizes="16x16 32x32 48x48">
-<link rel="icon" href="assets/icons/quiz-party.svg?v=7514a38d08" type="image/svg+xml" sizes="any">
+<link rel="icon" href="favicon.ico?v=8c51b7d1f1" sizes="16x16 32x32 48x48">
+<link rel="icon" href="assets/icons/quiz-party.svg?v=8c51b7d1f1" type="image/svg+xml" sizes="any">
+<style>/* Shared by the standalone, desktop, live and About pages.
+   All controls use one stationary bottom rule. Keep elevation on static panels only. */
+:root {
+  --neo-black: #000000;
+  --neo-white: #FFFFFF;
+  --neo-cream: #F5F0E6;
+  --neo-yellow: #FFEB3B;
+  --neo-blue: #2196F3;
+  --neo-border-width: 3px;
+  --ink: var(--neo-black);
+  --white: var(--neo-white);
+  --paper: var(--neo-cream);
+  --yellow: var(--neo-yellow);
+  --blue: var(--neo-blue);
+  --border: var(--neo-border-width) solid var(--neo-black);
+  --control-line: 3px;
+}
+
+:is(.btn, .mode-start, .qp-btn) {
+  background: var(--neo-white);
+  color: var(--neo-black);
+  border: 3px solid var(--neo-black);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.3;
+}
+
+.brand-mark { display: block; flex: none; pointer-events: none; }
+
+/* The input and its visible target count as one control. A solid paint layer
+   reserves no space, changes no hit boxes and leaves the selected fill intact. */
+:is(
+  button:not(.option-index),
+  a[href],
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]),
+  select, textarea, summary,
+  [role="button"], [role="switch"],
+  label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled),
+  .option-clickable, .neo-scroll-rail, .neo-scroll-viewport:focus-visible
+):not(:disabled, [aria-disabled="true"], [inert] *) {
+  --show-control-line: none;
+  --line-paint: linear-gradient(currentColor, currentColor);
+  &:active,
+  &:is(input, select, textarea):focus,
+  html:not([data-input="pointer"]) &:focus-visible,
+  html:not([data-input="pointer"]) &:is(.option-clickable, label):has(> :focus-visible),
+  html[data-input="keyboard"]:not(:has(:focus-visible)) &:is(.board-selected, .qp-key-selected) {
+    --show-control-line: var(--line-paint);
+  }
+  @media (hover: hover) {
+    html:not([data-input="keyboard"]) &:hover {
+      --show-control-line: var(--line-paint);
+    }
+  }
+  background-image: var(--show-control-line);
+  background-position: left bottom;
+  background-size: 100% var(--control-line);
+  background-repeat: no-repeat;
+  outline: none;
+}
+
+/* The letter and the three translations share the option row's indicator. */
+.option-clickable > .option-index {
+  background-image: inherit;
+  background-position: inherit;
+  background-repeat: inherit;
+  background-size: inherit;
+  outline: none;
+}
+label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled) { cursor: pointer; }
+label > :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: none; }
+
+@media (forced-colors: active) {
+  :root :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: -3px;
+  }
+}
+</style>
 <style>
 @font-face{font-family:SourceHan;src:url('assets/fonts/SourceHanSansSC-VF.ttf.woff2')}*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#202020;font:18px/1.75 SourceHan,sans-serif}main{max-width:900px;margin:auto;padding:32px 24px}h1{display:flex;align-items:center;gap:12px;font-size:clamp(24px,5vw,38px);line-height:1.2;text-wrap:balance}h1 img{flex:none}h1 span span::before{content:" · "}h2{font-size:26px;margin:32px 0 12px}p{margin:12px 0}nav{display:flex;flex-wrap:wrap;gap:16px}a{color:inherit;text-underline-offset:4px}section{border-top:3px solid;margin-top:32px}code{overflow-wrap:anywhere;font-size:.9em}li{margin:8px 0}
 section#sc{scroll-margin-block-start:100vh}
@@ -14,7 +94,7 @@ section#sc{scroll-margin-block-start:100vh}
 </head>
 <body>
 <main>
-<h1><img src="assets/icons/quiz-party.svg?v=7514a38d08" width="44" height="44" alt=""><span>问答派对<span lang="en">Quiz Party</span></span></h1>
+<h1><img src="assets/icons/quiz-party.svg?v=8c51b7d1f1" width="44" height="44" alt=""><span>问答派对<span lang="en">Quiz Party</span></span></h1>
 <nav>
 <a href="#sc">简体中文</a>
 <a href="#tc">繁體中文</a>
