@@ -277,8 +277,6 @@ html[lang="en"] .setup-left .rule-ticket { margin-top:24px; }
   .question-content.is-race:has(.option-row:nth-child(6)) > :is(.question-panel,.answerer-panel,.options-area) { grid-column: 1 / -1; }
   .question-content.is-race:has(.option-row:nth-child(6)) > [data-action="pass"] { grid-area: 2 / 2; }
   .options-list:has(.option-row:nth-child(6)) .option-text { padding-block: 1px; }
-  .answerer-buttons:has(:nth-child(9)) { grid-template-columns: repeat(9,minmax(0,1fr)); }
-  .answerer-buttons .btn[data-action="lock-answerer"] { flex-direction: row; gap: 4px; }
 }
 .question-panel { border: var(--border); background: var(--white); display: flex; flex-direction: column; height: var(--prompt-height,280px); flex: 0 0 var(--prompt-height,280px); min-height: 0; }
 .question-band { padding: 8px 20px; height: 54px; flex: 0 0 54px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--border); background: var(--yellow); }
