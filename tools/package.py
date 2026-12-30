@@ -14,6 +14,13 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:10]
 
 
+def icon_urls(text: str) -> str:
+    # The SVG is the source of every icon size, including both ICO files.
+    revision = digest((ROOT / 'assets/icons/quiz-party.svg').read_bytes())
+    return re.sub(r'"(assets/icons/[\w.-]+|favicon\.ico|site\.webmanifest)"',
+                  lambda m: f'"{m[1]}?v={revision}"', text)
+
+
 def package(output: Path) -> None:
     output = output.resolve()
     if output == ROOT or ROOT in output.parents:
@@ -25,14 +32,14 @@ def package(output: Path) -> None:
     (output / '.nojekyll').write_text('', encoding='utf-8')
     (output / 'assets/vendor').mkdir(parents=True)
     (output / 'docs').mkdir()
-    for file in ('favicon.ico', 'site.webmanifest'):
-        shutil.copy2(ROOT / file, output / file)
+    shutil.copy2(ROOT / 'favicon.ico', output / 'favicon.ico')
+    for rel in ('site.webmanifest', 'desktop/README.html'):
+        (output / Path(rel).name).write_text(icon_urls((ROOT / rel).read_text(encoding='utf-8')), encoding='utf-8')
     for directory in ('audio', 'fonts', 'icons'):
         shutil.copytree(ROOT / 'assets' / directory, output / 'assets' / directory)
     for name in ('html2canvas.min.js', 'html2canvas.LICENSE'):
         shutil.copy2(ROOT / 'src/vendor' / name, output / 'assets/vendor' / name)
     shutil.copy2(ROOT / 'docs/题库来源与许可.txt', output / 'docs/题库来源与许可.txt')
-    shutil.copy2(ROOT / 'desktop/README.html', output / 'README.html')
 
     html = (ROOT / 'index.html').read_text(encoding='utf-8')
     scripts = re.findall(r'<script src="([^"?]+)(?:\?[^"]*)?"></script>', html)
@@ -40,7 +47,7 @@ def package(output: Path) -> None:
         raise ValueError('Duplicate script in index.html')
     modules = [p for p in scripts if p != 'data/builtin.js' and '/vendor/' not in p]
     javascript = '\n;\n'.join((ROOT / p).read_text(encoding='utf-8') for p in modules)
-    (output / 'assets/game.js').write_text(javascript, encoding='utf-8')
+    (output / 'assets/game.js').write_text(icon_urls(javascript), encoding='utf-8')
     controls = (ROOT / 'src/neo-controls.css').read_text(encoding='utf-8')
     css = (ROOT / 'src/style.css').read_text(encoding='utf-8')
     (output / 'assets/game.css').write_text(css.replace('@import "./neo-controls.css";', controls), encoding='utf-8')
@@ -54,7 +61,7 @@ def package(output: Path) -> None:
     html = re.sub(r'href="src/style.css[^\"]*"', f'href="assets/game.css?v={digest((output / "assets/game.css").read_bytes())}"', html)
     if re.search(r'(?:src|href)="(?:src|data)/', html):
         raise ValueError('Source-only references remain in the built page')
-    (output / 'index.html').write_text(html, encoding='utf-8')
+    (output / 'index.html').write_text(icon_urls(html), encoding='utf-8')
     print(f'Built game: {output}')
 
 

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 
 // Both distributions embed the same compiled game. Temporary files remain in
 // the project workspace rather than the operating system's global temp folder.
-export function buildOfflinePage(sourceRoot, { nonce } = {}) {
+export function buildOfflinePage(sourceRoot, { nonce, aboutDestination } = {}) {
   const source = path.resolve(sourceRoot);
   const base = path.resolve(source, '..', 'work', 'offline-build');
   if (nonce !== undefined && !/^[A-Za-z0-9_-]{16,80}$/.test(nonce)) throw new Error('Invalid script nonce');
@@ -16,6 +16,7 @@ export function buildOfflinePage(sourceRoot, { nonce } = {}) {
     execFileSync(process.env.PYTHON || 'python', [path.join(source, 'tools/package.py'), '--output', temporary], {
       cwd: source, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024
     });
+    if (aboutDestination) fs.copyFileSync(path.join(temporary, 'README.html'), aboutDestination);
     const inline = file => fs.readFileSync(path.join(temporary, file), 'utf8').replace(/<\/script/gi, '<\\/script');
     const script = file => '<script' + (nonce ? ' nonce="' + nonce + '"' : '') + '>' + inline(file) + '</script>';
     return fs.readFileSync(path.join(temporary, 'index.html'), 'utf8')

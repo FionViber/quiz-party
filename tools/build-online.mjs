@@ -10,8 +10,12 @@ const storageNamespace = process.argv[3] || '';
 if (!/^[a-z0-9-]{0,32}$/.test(storageNamespace)) throw new Error('Invalid storage namespace');
 if (!/^https?:\/\//.test(apiBase)) throw new Error('API URL must be HTTP or HTTPS');
 fs.mkdirSync(out, { recursive: true });
-for (const file of ['favicon.ico', 'site.webmanifest'])
-  fs.copyFileSync(path.join(root, file), path.join(out, file));
+const iconRevision = crypto.createHash('sha256')
+  .update(fs.readFileSync(path.join(root, 'assets/icons/quiz-party.svg'))).digest('hex').slice(0, 10);
+const iconUrls = text => text.replace(/"(assets\/icons\/[\w.-]+|favicon\.ico|site\.webmanifest)"/g,
+  (_, file) => '"' + file + '?v=' + iconRevision + '"');
+fs.copyFileSync(path.join(root, 'favicon.ico'), path.join(out, 'favicon.ico'));
+fs.writeFileSync(path.join(out, 'site.webmanifest'), iconUrls(fs.readFileSync(path.join(root, 'site.webmanifest'), 'utf8')));
 for (const folder of ['audio', 'fonts', 'icons'])
   fs.cpSync(path.join(root, 'assets', folder), path.join(out, 'assets', folder), {
     recursive: true
@@ -25,7 +29,6 @@ fs.mkdirSync(path.join(out, 'assets/vendor'), { recursive: true });
 fs.mkdirSync(path.join(out, 'docs'), { recursive: true });
 for (const name of [
   'i18n.js',
-  'ui.js',
   'round-views.js',
   'keys.js',
   'history.js',
@@ -37,6 +40,7 @@ for (const name of [
   'application.css'
 ])
   fs.copyFileSync(path.join(root, 'online', name), path.join(out, 'online', name));
+fs.writeFileSync(path.join(out, 'online/ui.js'), iconUrls(fs.readFileSync(path.join(root, 'online/ui.js'), 'utf8')));
 const generatedHistoryStore = path.join(out, 'online', 'history-store.js');
 const factorySource = fs.readFileSync(path.join(root, 'src', 'history-storage.js'), 'utf8');
 const adapterSource = fs.readFileSync(path.join(root, 'online', 'history-store.js'), 'utf8');
@@ -58,9 +62,9 @@ fs.copyFileSync(
 );
 fs.writeFileSync(
   path.join(out, 'README.html'),
-  fs
+  iconUrls(fs
     .readFileSync(path.join(root, 'README.html'), 'utf8')
-    .replaceAll('src/vendor/html2canvas.LICENSE', 'assets/vendor/html2canvas.LICENSE')
+    .replaceAll('src/vendor/html2canvas.LICENSE', 'assets/vendor/html2canvas.LICENSE'))
 );
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 const shell = fs.readFileSync(path.join(root, 'online/shell.html'), 'utf8');
@@ -110,5 +114,5 @@ const html =
     .map((name) => '<script src="' + asset(name) + '"></script>')
     .join('') +
   '</body></html>';
-fs.writeFileSync(path.join(out, 'index.html'), html);
+fs.writeFileSync(path.join(out, 'index.html'), iconUrls(html));
 console.log('Built public online client. Administrator payload is built separately.');

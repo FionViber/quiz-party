@@ -33,14 +33,14 @@ const pkg=JSON.parse(fs.readFileSync(path.join(source,'package.json'),'utf8'));
 const bankBytes=fs.readFileSync(path.join(source,'data/packs/builtin-bank.json'));
 const bank=JSON.parse(bankBytes);
 const nonce=crypto.randomBytes(24).toString('base64url');
-const offlineHtml=buildOfflinePage(source,{nonce}).replace(
+cleanOwned(output);
+const offlineHtml=buildOfflinePage(source,{nonce,aboutDestination:path.join(output,'README.html')}).replace(
   '</head>',
   '<script nonce="'+nonce+'" src="desktop.js"></script></head>'
 );
-cleanOwned(output);
 copy(path.join(source,'desktop/icon.ico'),path.join(output,'favicon.ico'));
 copy(path.join(source,'assets/icons/quiz-party.svg'),path.join(output,'assets/icons/quiz-party.svg'));
-for(const [from,to] of [['desktop/bootstrap.js','desktop.js'],['desktop/README.html','README.html'],['assets/fonts','assets/fonts'],['assets/audio','assets/audio'],['src/vendor/html2canvas.LICENSE','assets/vendor/html2canvas.LICENSE'],['docs/题库来源与许可.txt','docs/题库来源与许可.txt']])copy(path.join(source,from),path.join(output,to));
+for(const [from,to] of [['desktop/bootstrap.js','desktop.js'],['assets/fonts','assets/fonts'],['assets/audio','assets/audio'],['src/vendor/html2canvas.LICENSE','assets/vendor/html2canvas.LICENSE'],['docs/题库来源与许可.txt','docs/题库来源与许可.txt']])copy(path.join(source,from),path.join(output,to));
 fs.writeFileSync(path.join(output,'index.html'),offlineHtml);
 const runtime={version:pkg.version,scriptNonce:nonce,defaultQuestionCount:bank.questions.length,defaultBankBytes:bankBytes.length,files:files(output)};
 fs.writeFileSync(path.join(output,'runtime.json'),JSON.stringify(runtime,null,2)+'\n');

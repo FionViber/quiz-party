@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 1376" width="1376" height="1376" role="img" aria-labelledby="title">
   <title id="title">问答派对 · Quiz Party</title>
-  <rect id="outer-frame" x="12" y="12" width="1352" height="1352" rx="110" ry="110" fill="#F5F0E6" stroke="#080808" stroke-width="24"/>
+  <rect id="outer-frame" x="12" y="12" width="1352" height="1352" rx="110" ry="110" fill="#F5F0E6" stroke="#F5F0E6" stroke-width="24"/>
   <!-- Three 680-unit squares. All corners have radius 110. U+003F is an outlined Inter Black glyph. -->
   <g transform="translate(688 688) scale(1.1) translate(-627 -627)">
     <g id="cards" transform="translate(498.5 542.5)" stroke="#080808" stroke-width="24" stroke-linejoin="round" stroke-linecap="round">
