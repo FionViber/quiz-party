@@ -817,10 +817,6 @@
         region.scrollIntoView?.({block:'nearest',inline:'nearest'});
       }
     }
-    if(!reduced()){
-      const region=focusNode?.closest('.judge-card,.option-row,.answerer-panel,.count-switch') || main;
-      region.animate([{transform:'translateY(5px)'},{transform:'translateY(0)'}],{duration:150,easing:'ease-out'});
-    }
     persist();
   }
   function setupMode(mode) {

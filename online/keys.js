@@ -262,6 +262,7 @@
   });
   document.addEventListener('keyup', (event) => pressed.delete(event.code));
   root.addEventListener('blur', () => pressed.clear());
+  document.addEventListener('pointerdown', () => modality('pointer'), true);
   document.addEventListener('pointermove', (event) => {
     if (
       pointerPosition &&

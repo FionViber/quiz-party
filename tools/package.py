@@ -33,8 +33,12 @@ def package(output: Path) -> None:
     (output / 'assets/vendor').mkdir(parents=True)
     (output / 'docs').mkdir()
     shutil.copy2(ROOT / 'favicon.ico', output / 'favicon.ico')
-    for rel in ('site.webmanifest', 'desktop/README.html'):
-        (output / Path(rel).name).write_text(icon_urls((ROOT / rel).read_text(encoding='utf-8')), encoding='utf-8')
+    controls = (ROOT / 'src/neo-controls.css').read_text(encoding='utf-8')
+    about = (ROOT / 'desktop/README.html').read_text(encoding='utf-8')
+    about = about.replace('<link rel="stylesheet" href="../src/neo-controls.css">', f'<style>{controls}</style>')
+    (output / 'README.html').write_text(icon_urls(about), encoding='utf-8')
+    manifest = (ROOT / 'site.webmanifest').read_text(encoding='utf-8')
+    (output / 'site.webmanifest').write_text(icon_urls(manifest), encoding='utf-8')
     for directory in ('audio', 'fonts', 'icons'):
         shutil.copytree(ROOT / 'assets' / directory, output / 'assets' / directory)
     for name in ('html2canvas.min.js', 'html2canvas.LICENSE'):
@@ -48,7 +52,6 @@ def package(output: Path) -> None:
     modules = [p for p in scripts if p != 'data/builtin.js' and '/vendor/' not in p]
     javascript = '\n;\n'.join((ROOT / p).read_text(encoding='utf-8') for p in modules)
     (output / 'assets/game.js').write_text(icon_urls(javascript), encoding='utf-8')
-    controls = (ROOT / 'src/neo-controls.css').read_text(encoding='utf-8')
     css = (ROOT / 'src/style.css').read_text(encoding='utf-8')
     (output / 'assets/game.css').write_text(css.replace('@import "./neo-controls.css";', controls), encoding='utf-8')
     shutil.copy2(ROOT / 'data/builtin.js', output / 'assets/questions.js')

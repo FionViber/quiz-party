@@ -1,31 +1,25 @@
-/* Neobrutalist Web Designer – palette, hard shadow and button states.
-   Keep the top bar and adjoining segments stationary at the pointer edge. */
+/* Shared by the standalone, desktop, live and About pages.
+   All controls use one stationary bottom rule. Keep elevation on static panels only. */
 :root {
   --neo-black: #000000;
   --neo-white: #FFFFFF;
   --neo-cream: #F5F0E6;
   --neo-yellow: #FFEB3B;
   --neo-blue: #2196F3;
-  --neo-shadow-size: 4px;
   --neo-border-width: 3px;
-  --neo-shadow: var(--neo-shadow-size) var(--neo-shadow-size) 0 var(--neo-black);
   --ink: var(--neo-black);
   --white: var(--neo-white);
   --paper: var(--neo-cream);
   --yellow: var(--neo-yellow);
   --blue: var(--neo-blue);
   --border: var(--neo-border-width) solid var(--neo-black);
-  --control-lift: translate(-2px, -2px);
-  --control-shadow: 6px 6px 0 var(--neo-black);
-  --control-press: translate(2px, 2px);
-  --control-press-shadow: 2px 2px 0 var(--neo-black);
+  --control-line: 3px;
 }
 
 :is(.btn, .mode-start, .qp-btn) {
   background: var(--neo-white);
   color: var(--neo-black);
   border: 3px solid var(--neo-black);
-  box-shadow: var(--neo-shadow);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -34,33 +28,49 @@
 
 .brand-mark { display: block; flex: none; pointer-events: none; }
 
-/* The ghost treatment fits borderless brand marks and joined segments. */
-@media (hover: hover) {
-  html:not([data-input="keyboard"]) :is(.brand, .qp-online-brand):hover {
-    background: var(--neo-black);
-    color: var(--neo-white);
-    box-shadow: none;
-    transform: none;
+/* The input and its visible target count as one control. A solid paint layer
+   reserves no space, changes no hit boxes and leaves the selected fill intact. */
+:is(
+  button:not(.option-index),
+  a[href],
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]),
+  select, textarea, summary,
+  [role="button"], [role="switch"],
+  label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled),
+  .option-clickable, .neo-scroll-rail, .neo-scroll-viewport:focus-visible
+):not(:disabled, [aria-disabled="true"], [inert] *) {
+  --show-control-line: none;
+  --line-paint: linear-gradient(currentColor, currentColor);
+  &:active,
+  &:is(input, select, textarea):focus,
+  html:not([data-input="pointer"]) &:focus-visible,
+  html:not([data-input="pointer"]) &:is(.option-clickable, label):has(> :focus-visible),
+  html[data-input="keyboard"]:not(:has(:focus-visible)) &:is(.board-selected, .qp-key-selected) {
+    --show-control-line: var(--line-paint);
   }
-  html:not([data-input="keyboard"]) :is(.locale-switch, .count-switch, .round-stepper) button:enabled:hover {
-    box-shadow: inset 0 -3px 0 currentColor;
+  @media (hover: hover) {
+    html:not([data-input="keyboard"]) &:hover {
+      --show-control-line: var(--line-paint);
+    }
   }
-  html:not([data-input="keyboard"]) header :is(.utility, .qp-btn):enabled:hover {
-    box-shadow: var(--control-shadow);
-  }
+  background-image: var(--show-control-line);
+  background-position: left bottom;
+  background-size: 100% var(--control-line);
+  background-repeat: no-repeat;
+  outline: none;
 }
-header button:enabled:active,
-:is(.count-switch, .round-stepper) button:enabled:active {
-  box-shadow: inset 0 0 0 2px currentColor;
+
+/* The letter and the three translations share the option row's indicator. */
+.option-clickable > .option-index {
+  background-image: inherit;
+  background-position: inherit;
+  background-repeat: inherit;
+  background-size: inherit;
+  outline: none;
 }
-html[data-input="keyboard"] :is(header, .count-switch, .round-stepper) button:enabled:focus-visible {
-  outline: 3px solid var(--neo-blue);
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root { --control-lift: none; --control-press: none; }
-}
-html[data-reduced="true"] { --control-lift: none; --control-press: none; }
+label:has(> :is(input[type="checkbox"], input[type="radio"]):enabled) { cursor: pointer; }
+label > :is(input[type="checkbox"], input[type="radio"]):focus-visible { outline: none; }
+
 @media (forced-colors: active) {
   :root :is(button, a, input, textarea, select, [tabindex]):focus-visible {
     outline: 3px solid Highlight !important;

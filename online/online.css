@@ -52,19 +52,6 @@ button:disabled {
   cursor: not-allowed;
   background: #dedacf;
   color: #55514e;
-  transform: none !important;
-  box-shadow: 2px 2px #000 !important;
-}
-html[data-input='keyboard'] :is(button,a):not(header *, .qp-tile, :disabled):focus-visible {
-  outline: none;
-  transform: var(--control-lift);
-  box-shadow: var(--control-shadow);
-}
-input:focus,
-textarea:focus,
-select:focus {
-  outline: 2px solid #000;
-  outline-offset: 2px;
 }
 input[type='checkbox'] {
   accent-color: #000;
@@ -126,6 +113,7 @@ p + p {
 }
 .qp-online-brand {
   display: flex;
+  min-height: 42px;
   align-items: center;
   gap: 10px;
   border: none;
@@ -218,16 +206,6 @@ p + p {
   font-weight: 800;
   text-decoration: none;
 }
-@media (hover:hover) {
-  html:not([data-input='keyboard']) :is(.qp-btn,.qp-tile):not(header *, :disabled, :active):hover {
-    transform: var(--control-lift);
-    box-shadow: var(--control-shadow);
-  }
-}
-:is(.qp-btn,.qp-tile):not(header *, :disabled):active {
-  transform: var(--control-press);
-  box-shadow: var(--control-press-shadow);
-}
 .qp-btn.primary {
   background: var(--yellow);
 }
@@ -238,7 +216,6 @@ p + p {
   min-height: 38px;
   padding: 7px 12px;
   font-size: 15px;
-  box-shadow: 3px 3px #000;
 }
 .qp-btn-row {
   display: flex;
@@ -412,7 +389,6 @@ p + p {
   min-height: 160px;
   padding: 16px;
   border: var(--border);
-  box-shadow: 4px 4px #000;
   text-align: left;
   background: #fff;
 }
@@ -421,12 +397,6 @@ p + p {
 }
 .qp-tile[data-type='open'] {
   background: var(--pink);
-}
-html[data-input='keyboard'] .qp-tile:not(:disabled):focus-visible,
-html[data-input='keyboard'] .qp-tile.qp-key-selected {
-  outline: none;
-  transform: var(--control-lift);
-  box-shadow: var(--control-shadow);
 }
 .qp-tile-title {
   font-size: 30px;
@@ -523,7 +493,6 @@ html[data-input='keyboard'] .qp-tile.qp-key-selected {
   min-height: 80px;
   padding: 16px 20px;
   border: var(--border);
-  box-shadow: 4px 4px #000;
   background: #fff;
   font-size: 27px;
   line-height: 1.5;
