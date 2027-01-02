@@ -8,6 +8,18 @@
   const LEGACY_OPEN_POINTS = Object.freeze([500, 600, 700, 800]);
   const MODES = Object.freeze(['together', 'buzz', 'turns']);
   const ID = /^[A-Za-z0-9._-]{1,120}$/;
+  const mediaTypes = {image:/\.(?:jpe?g|png)$/i,video:/\.mp4$/i,audio:/\.(?:mp3|flac|wav)$/i};
+  function mediaError(add,path,m) {
+    if(m===undefined)return;
+    if(!object(m)||!Object.hasOwn(mediaTypes,m.kind)){add(path,'media-kind');return;}
+    if(typeof m.path!=='string'||!m.path.startsWith('media/')||m.path.length>512||
+       /[\\:\x00-\x1f*?"<>|]/.test(m.path)||m.path.split('/').some(x=>!x||x==='.'||x==='..'||/[ .]$/.test(x)))add(path+'.path','media-path');
+    else if(!mediaTypes[m.kind].test(m.path))add(path+'.path','media-extension');
+    if(m.bytes!==undefined&&(!Number.isInteger(m.bytes)||m.bytes<1||m.bytes>(m.kind==='image'?5:20)*1024*1024))add(path+'.bytes','media-size');
+    if(m.sha256!==undefined&&(typeof m.sha256!=='string'||!/^[a-f0-9]{64}$/i.test(m.sha256)))add(path+'.sha256','media-hash');
+    if(m.alt!==undefined&&(!object(m.alt)||LANGUAGES.some(l=>!text(m.alt[l]))))add(path+'.alt','media-alt');
+    if(m.id!==undefined&&!validId(m.id))add(path+'.id','id');
+  }
   const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
   const text = v => typeof v === 'string' && v.trim().length > 0 && v.length <= 12000;
   const validId = v => typeof v === 'string' && ID.test(v);
@@ -63,10 +75,11 @@
         else if(object(q.tag)){LANGUAGES.forEach(l=>{if(!text(q.tag[l]))add(p+'.tag.'+l,'text');});}
         else add(p+'.tag','text');
       }
+      mediaError(add, p + '.media', q.media);
       const choice=fs.includes('choice'), open=fs.includes('open');
       const options=Array.isArray(q.options)?q.options:[];
       if (choice) {
-        if (options.length<3||options.length>6) add(p+'.options','options');
+        if (options.length!==4) add(p+'.options','options');
         if (options.some(v=>!validId(v))||new Set(options).size!==options.length) add(p+'.options','duplicate');
         if (!options.includes(q.correctOptionId)) add(p+'.correctOptionId','answer');
       } else if ('options' in q || 'correctOptionId' in q) add(p+'.options','openOptions');
@@ -399,6 +412,22 @@
 ;
 /* Interface copy: English, Simplified Chinese, Traditional Chinese. */
 window.NeoI18n = {
+  "mediaExportMissing": ["Reload the original media package before exporting.", "请先重新加载对应的媒体题库包，再导出。", "請先重新載入對應的媒體題庫包，再匯出。"],
+  "mediaSaveMismatch": [
+    "The current bank does not match this game. Load the original files in Settings using the same merge or replace option, then import the save again. {banks}",
+    "当前题库与存档不符。请在设置里按开局时的合并或替换方式加载原题包，再导入存档。{banks}",
+    "目前題庫與存檔不符。請在設定裡按開局時的合併或取代方式載入原題包，再匯入存檔。{banks}"
+  ],
+  "mediaSaveMissing": [
+    "Import these media banks in Settings before loading the save. {banks}",
+    "请先到设置中的本地题库加载以下媒体包，再导入存档。{banks}",
+    "請先到設定中的本地題庫載入以下媒體包，再匯入存檔。{banks}"
+  ],
+  "bankMediaError": [
+    "Check {name} and its media. Your previous bank is unchanged.",
+    "请检查 {name} 和对应的素材文件。原题库已保留。",
+    "請檢查 {name} 和對應的素材檔案。原題庫已保留。"
+  ],
   "brand": [
     "Quiz Party",
     "问答派对",
@@ -653,6 +682,21 @@ window.NeoI18n = {
     "End the game now and show the final scores. Only confirmed scores count.",
     "现在结束本局并查看最终成绩，只计入已经确认的分数。",
     "現在結束本局並查看最終成績，只計入已經確認的分數。"
+  ],
+  "finishRoundPendingTitle": ["Finish this game?", "要结束本局吗？", "要結束本局嗎？"],
+  "finishRoundPendingDesc": [
+    "Turns remaining ({remaining}) · {names}. Finishing now counts only confirmed scores.",
+    "本轮还有 {remaining} 人没答（{names}）。现在结束只计入已确认的分数。",
+    "本輪還有 {remaining} 人沒答（{names}）。現在結束只計入已確認的分數。"
+  ],
+  "finishRoundAfter": ["Finish after this round", "完成本轮后结束", "完成本輪後結束"],
+  "finishNow": ["Finish now", "立即结束", "立即結束"],
+  "cancelFinish": ["Keep playing after this round", "取消本轮后结束", "取消本輪後結束"],
+  "finishRoundNotice": ["Final round · {remaining} left", "本轮结束后结算 · 还剩 {remaining} 人", "本輪結束後結算 · 還剩 {remaining} 人"],
+  "finishRoundNoCandidates": [
+    "There are not enough unused questions to complete this round. Finish now or continue with the available board.",
+    "剩余可用题目不足，无法完成本轮。请立即结束，或继续使用当前题板。",
+    "剩餘可用題目不足，無法完成本輪。請立即結束，或繼續使用目前題板。"
   ],
   "nextTurn": [
     "Your turn: {name}",
@@ -1142,9 +1186,9 @@ window.NeoI18n = {
     "choice 的 points 只能為 100、200、300、400，open 只能為 200、400、600、800。"
   ],
   "errorOptions": [
-    "Provide 3–6 option IDs in options.",
-    "请在 options 中填写 3 至 6 个选项 ID。",
-    "請在 options 中填入 3 至 6 個選項 ID。"
+    "Provide exactly 4 option IDs in options (A–D).",
+    "请在 options 中填写恰好 4 个选项 ID（A–D）。",
+    "請在 options 中填入恰好 4 個選項 ID（A–D）。"
   ],
   "errorAnswer": [
     "Set correctOptionId to one of the IDs in options.",
@@ -1168,7 +1212,7 @@ window.NeoI18n = {
   ],
   "localBanks": ["Local question banks", "本地题库", "本地題庫"],
   "manageLocalBanks": ["Manage", "管理", "管理"],
-  "localBanksDesc": ["Choose local question banks for new games. A game already in progress keeps its questions.", "为新游戏选择本地题库。进行中的游戏会保留原有题目。", "為新遊戲選擇本地題庫。進行中的遊戲會保留原有題目。"],
+  "localBanksDesc": ["Choose a JSON bank or a ZIP containing bank.json and media/. Changes apply to new games.", "选择 JSON 题库，或包含 bank.json 和 media/ 的 ZIP。新题库从下一局开始使用。", "選擇 JSON 題庫，或包含 bank.json 和 media/ 的 ZIP。新題庫從下一局開始使用。"],
   "addMerge": ["Add and merge", "添加并合并", "新增並合併"],
   "replaceBanks": ["Replace local banks", "替换本地题库", "替換本地題庫"],
   "restoreDefault": ["Restore default", "恢复默认", "恢復預設"],
@@ -1870,6 +1914,7 @@ window.NeoAudio = (function () {
   let music, musicTimer, musicGeneration = 0, playPending = null;
   let gapDueAt = 0, gapRemaining = 0;
   let options = {sfx: true, music: false};
+  const activeMedia = new Set();
   function unlock() {
     try {
       unlocked = true;
@@ -1900,7 +1945,7 @@ window.NeoAudio = (function () {
     if (resetGap) { try { music.currentTime = 0; } catch (_) {} }
   }
   function musicEnabled() { return !!options.music; }
-  function canPlayMusic() { return unlocked && musicEnabled() && !document.hidden && (!context || context.state === 'running'); }
+  function canPlayMusic() { return unlocked && musicEnabled() && !document.hidden && !activeMedia.size && (!context || context.state === 'running'); }
   function startMusic() {
     if (!canPlayMusic() || !music || playPending) return;
     const generation = musicGeneration; let result;
@@ -1952,7 +1997,7 @@ window.NeoAudio = (function () {
   function syncMusic() {
     ensureMusic();
     if (!musicEnabled()) { stopMusic(true); return; }
-    if (document.hidden) { pauseForHidden(); return; }
+    if (document.hidden || activeMedia.size) { pauseForHidden(); return; }
     if (!music || (context && context.state !== 'running')) { try { music?.pause(); } catch (_) {} return; }
     if (gapDueAt) { gapRemaining = Math.max(0, gapDueAt - Date.now()); return; }
     if (music.paused && music.ended) scheduleMusic(); else if (music.paused) startMusic();
@@ -1964,13 +2009,255 @@ window.NeoAudio = (function () {
     try { music?.pause(); } catch (_) {}
   }
   function configure(v) { const wasMusic = options.music; options = {...options, ...v}; if (wasMusic && !options.music) stopMusic(true); syncMusic(); }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { pauseForHidden(); }
+  function resumeOrPause() {
+    if (document.hidden || activeMedia.size) { pauseForHidden(); }
     else if (gapRemaining && musicTimer === undefined) { gapDueAt = Date.now() + gapRemaining; const generation = musicGeneration; musicTimer = setTimeout(() => { musicTimer = undefined; gapDueAt = 0; gapRemaining = 0; if (generation === musicGeneration) startMusic(); }, gapRemaining); }
     else syncMusic();
-  });
-  return {unlock, configure, play};
+  }
+  function mediaPlaying(owner, playing) {
+    if (activeMedia.has(owner) === playing) return;
+    if (playing) activeMedia.add(owner); else activeMedia.delete(owner);
+    resumeOrPause();
+  }
+  document.addEventListener('visibilitychange', resumeOrPause);
+  return {unlock, configure, play, mediaPlaying};
 })();
+
+;
+/* A question owns one focusable trigger. Only an open modal owns a decoder. */
+(function (root) {
+  'use strict';
+  const messages = {
+    play: ['Play', '播放', '播放'], pause: ['Pause', '暂停', '暫停'],
+    restart: ['Replay', '重播', '重播'], volume: ['Volume', '音量', '音量'],
+    mute: ['Mute', '静音', '靜音'], sound: ['Unmute', '取消静音', '取消靜音'],
+    expand: ['Enlarge', '放大', '放大'], full: ['Full screen', '全屏', '全螢幕'],
+    close: ['Close', '关闭', '關閉'], seek: ['Seek', '播放进度', '播放進度'],
+    loading: ['Loading…', '正在加载…', '載入中…'], image: ['Question image','题目图片','題目圖片'],
+    blocked: ['Press play to start', '点击播放', '點選播放'],
+    error: ['Media unavailable. Retry or reload the bank.', '素材无法读取，请重试或重新加载题库。', '素材無法讀取，請重試或重新載入題庫。'],
+    retry: ['Retry','重试','重試'], zoomIn: ['Zoom in','放大','放大'], zoomOut: ['Zoom out','缩小','縮小'],
+    reset: ['Fit','复位','重設'], audio: ['Play audio','播放音频','播放音訊'],
+    photo: ['View image','查看图片','查看圖片'], video: ['Play video','播放视频','播放影片'],
+    exitFull: ['Exit full screen','退出全屏','退出全螢幕']
+  };
+  const tr=(language,k)=>messages[k][language==='en'?0:language==='zh-Hant'?2:1];
+  const slot='<div class="qm-slot" data-media-slot></div>';
+  const time=v=>Number.isFinite(v)?Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0'):'–:––';
+  const glyphs={
+    image:'<rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="9" cy="9" r="1.4"/><path d="m3 18 5-5 3 3 5-6 5 6"/>',
+    video:'<rect x="2" y="4" width="20" height="16" rx="1"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>',
+    audio:'<path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/>'
+  };
+  function createSurface(){
+    let current=null, trigger=null, popup=null;
+    function close(restore=true){
+      if(!popup)return;
+      popup.destroy();
+      popup=null;
+      if(restore&&trigger?.isConnected&&!trigger.closest('[inert]')){
+        trigger.focus({preventScroll:true});
+        trigger.scrollIntoView({block:'nearest',inline:'nearest'});
+      }
+    }
+    function render(host,html,config){
+      if(!config?.media||!html.includes('data-media-slot')||current?.key!==config.key||current.phase!==config.phase)close(false);
+      host.innerHTML=html;
+      current=config;
+      const mount=host.querySelector('[data-media-slot]');
+      if(!mount||!config?.media){trigger=null;return;}
+      const {kind}=config.media;
+      trigger=document.createElement('button');
+      trigger.type='button';
+      trigger.className='qm-trigger';
+      trigger.dataset.action='media-view';
+      trigger.dataset.qpa='media-view';
+      trigger.dataset.keyPreferred='KeyI';
+      trigger.setAttribute('aria-haspopup','dialog');
+      trigger.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+glyphs[kind]+'</svg><span>'+tr(config.language,kind==='image'?'photo':kind)+'</span>';
+      trigger.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(!popup)popup=openPlayer(current,close);
+      });
+      mount.append(trigger);
+    }
+    return {render,close:()=>close(false),pause:()=>close(false)};
+  }
+
+  function openPlayer({language,media,load},close){
+    const photo=media.kind==='image', video=media.kind==='video';
+    const label=k=>tr(language,k);
+    const life=new AbortController();
+    const on=(node,type,handle,opts={})=>node.addEventListener(type,handle,{...opts,signal:life.signal});
+    const box=document.createElement('dialog');
+    box.className='qm-popup qm-'+media.kind;
+    box.setAttribute('aria-label',label(photo?'image':media.kind));
+    const button=(action,name,icon,key)=>'<button type="button" data-mcmd="'+action+'" title="'+label(name)+'" aria-label="'+label(name)+'" aria-keyshortcuts="'+(key==='Esc'?'Escape':key)+'"><span aria-hidden="true">'+icon+'</span><kbd>'+key+'</kbd></button>';
+    const controls=photo?
+      button('minus','zoomOut','−','-')+button('fit','reset','1:1','0')+button('plus','zoomIn','+','='):
+      button('play','play','▶','B')+button('restart','restart','↻','L')+
+      '<input class="qm-seek" type="range" aria-label="'+label('seek')+'" min="0" max="1" step="0.1" value="0"><span class="qm-clock"></span>'+
+      button('volume','mute','♪','M')+'<input class="qm-level" aria-label="'+label('volume')+'" type="range" min="0" max="1" step="0.05" value="1">';
+    box.innerHTML='<div class="qm-player"><div class="qm-stage">'+(photo?'<img draggable="false">':video?'<video playsinline preload="auto"></video>':'<audio preload="auto"></audio><span class="qm-sound" aria-hidden="true">♫</span>')+
+      '<span class="qm-notice" role="status"></span></div><div class="qm-controls">'+controls+
+      button('expand','full','⛶','I')+button('close','close','×','Esc')+'</div></div>';
+    const one=s=>box.querySelector(s);
+    const stage=one('.qm-stage'),note=one('.qm-notice'),item=one('video,audio,img'),seek=one('.qm-seek'),level=one('.qm-level');
+    const ctrl=k=>one('[data-mcmd="'+k+'"]');
+    let status,request,timer,url='',volume=1,zoom=1,x=0,y=0,gesture=null;
+    const points=new Map();
+    const music=active=>root.NeoAudio?.mediaPlaying?.(box,active);
+    function icon(id,name,symbol){
+      const b=ctrl(id);
+      b.title=label(name);b.setAttribute('aria-label',label(name));b.firstElementChild.textContent=symbol;
+    }
+    function timeUpdate(){
+      const duration=Number.isFinite(item.duration)?item.duration:0;
+      seek.max=String(duration||1);seek.value=String(item.currentTime||0);
+      const text=time(item.currentTime)+' / '+time(duration);
+      one('.qm-clock').textContent=text;seek.setAttribute('aria-valuetext',text);
+    }
+    function reflect(){
+      note.textContent=status?label(status):'';note.hidden=!status;
+      if(photo){
+        item.alt=media.alt?.[language]||label('image');
+        item.hidden=status==='error';
+        icon('fit',status==='error'?'retry':'reset',status==='error'?'↻':'1:1');
+      }else{
+        if(status==='error')icon('play','retry','↻');
+        else if(item.paused||item.ended)icon('play','play','▶');
+        else icon('play','pause','Ⅱ');
+        const muted=item.muted||item.volume===0;
+        icon('volume',muted?'sound':'mute',muted?'×♪':'♪');
+        level.value=muted?0:item.volume;timeUpdate();
+      }
+    }
+    function fail(){
+      if(life.signal.aborted)return;
+      clearTimeout(timer);status='error';music(false);reflect();
+    }
+    async function play(){
+      if(!url||photo||life.signal.aborted)return;
+      const at=request;
+      try{if(item.ended)item.currentTime=0;await item.play();}
+      catch(e){
+        if(at!==request||life.signal.aborted||e.name==='AbortError')return;
+        if(e.name==='NotAllowedError'){status='blocked';reflect();}else fail();
+      }
+    }
+    function pause(){if(!photo){item.pause();music(false);}}
+    async function read(){
+      request?.abort();
+      const at=request=new AbortController();
+      clearTimeout(timer);
+      status='loading';reflect();
+      timer=setTimeout(()=>{at.abort();fail();},30000);
+      try{
+        const blob=await load(at.signal);
+        if(at.signal.aborted)return;
+        if(!(blob instanceof Blob)||!blob.size)throw Error('Missing media');
+        if(url)URL.revokeObjectURL(url);
+        url=URL.createObjectURL(blob);
+        item.src=url;
+        if(!photo)item.load();
+      }catch{if(!at.signal.aborted)fail();}
+    }
+    function ready(){
+      if(status!=='loading'||life.signal.aborted)return;
+      clearTimeout(timer);status='';reflect();
+      if(!photo&&box.open&&!document.hidden)void play();
+    }
+    function transform(){
+      const dx=stage.clientWidth*(zoom-1)/2,dy=stage.clientHeight*(zoom-1)/2;
+      x=Math.max(-dx,Math.min(dx,x));y=Math.max(-dy,Math.min(dy,y));
+      item.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
+    }
+    function scale(v){zoom=Math.min(6,Math.max(1,v));transform();}
+    const player=one('.qm-player');
+    function displayFull(expanded){
+      box.classList.toggle('qm-full',expanded);
+      icon('expand',expanded?'exitFull':'full',expanded?'⤢':'⛶');
+      if(photo)transform();
+    }
+    function full(){
+      if(document.fullscreenElement===player){void document.exitFullscreen().catch(()=>{});return;}
+      if(box.classList.contains('qm-full')){displayFull(false);return;}
+      if(video&&document.fullscreenEnabled&&player.requestFullscreen){
+        player.requestFullscreen().catch(()=>{if(box.open)displayFull(true);});
+      }else displayFull(true);
+    }
+    on(document,'fullscreenchange',()=>displayFull(document.fullscreenElement===player));
+    function command(action){
+      if(action==='close')return close();
+      if(action==='expand')return full();
+      if(status==='error'){void read();return;}
+      if(action==='minus')scale(zoom/1.25);
+      if(action==='plus')scale(zoom*1.25);
+      if(action==='fit')scale(1);
+      if(action==='play'){if(item.paused)void play();else pause();}
+      if(action==='restart'&&url){item.currentTime=0;void play();}
+      if(action==='volume'){
+        if(item.muted||item.volume===0){item.muted=false;item.volume=volume||1;}
+        else{volume=item.volume;item.muted=true;}
+      }
+    }
+    on(box,'click',ev=>{
+      ev.stopPropagation();
+      const action=ev.target.closest('button')?.dataset.mcmd;
+      if(action)command(action);
+      else if(ev.target===box)close();
+      else if(stage.contains(ev.target)&&(!photo||status==='error'))command(photo?'fit':'play');
+    });
+    on(box,'cancel',ev=>{ev.preventDefault();close();});
+    on(root,'keydown',ev=>{
+      ev.stopImmediatePropagation();
+      if(ev.isComposing||ev.ctrlKey||ev.altKey||ev.metaKey||ev.key==='Tab')return;
+      const action=({Escape:'close',KeyI:'expand',KeyB:'play',KeyL:'restart',KeyM:'volume',Minus:'minus',Equal:'plus',Digit0:'fit'})[ev.code];
+      if(action&&ctrl(action)){ev.preventDefault();if(!ev.repeat)command(action);}
+      else if(ev.code==='Space'&&ev.target.tagName!=='BUTTON'&&!photo){ev.preventDefault();if(!ev.repeat)command('play');}
+      else if((ev.code==='Enter'||ev.code==='Space')&&ev.repeat)ev.preventDefault();
+    },{capture:true});
+    on(document,'visibilitychange',()=>{if(document.hidden)pause();});
+    on(root,'pagehide',()=>close(false));
+    on(item,'error',()=>{if(url)fail();});
+    if(photo){
+      on(item,'load',ready);
+      on(stage,'wheel',e=>{e.preventDefault();scale(zoom*(e.deltaY<0?1.2:1/1.2));},{passive:false});
+      const distance=()=>{const [a,b]=points.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
+      on(stage,'pointerdown',e=>{
+        stage.setPointerCapture(e.pointerId);points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        gesture={x:e.clientX-x,y:e.clientY-y,z:zoom,d:distance()};
+      });
+      on(stage,'pointermove',e=>{
+        if(!points.has(e.pointerId))return;
+        points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        if(points.size>=2&&gesture.d)scale(gesture.z*distance()/gesture.d);
+        else {x=e.clientX-gesture.x;y=e.clientY-gesture.y;transform();}
+      });
+      const released=e=>{points.delete(e.pointerId);const p=points.values().next().value;if(p)gesture={x:p.x-x,y:p.y-y,z:zoom,d:0};};
+      for(const type of ['pointerup','pointercancel','lostpointercapture'])on(stage,type,released);
+      on(root,'resize',transform);
+    }else{
+      on(item,'loadeddata',ready);on(item,'timeupdate',timeUpdate);on(item,'durationchange',timeUpdate);
+      on(item,'playing',()=>{status='';music(true);reflect();});
+      on(item,'pause',()=>{music(false);reflect();});
+      on(item,'ended',()=>{music(false);reflect();});
+      on(item,'volumechange',reflect);
+      on(seek,'input',()=>{if(Number.isFinite(item.duration))item.currentTime=+seek.value;});
+      on(level,'input',()=>{item.muted=false;item.volume=+level.value;});
+    }
+    document.body.append(box);box.showModal();
+    ctrl(photo?'fit':'play').focus({preventScroll:true});
+    void read();
+    return {destroy(){
+      life.abort();request?.abort();clearTimeout(timer);pause();
+      item.removeAttribute('src');if(!photo)item.load();
+      if(url)URL.revokeObjectURL(url);
+      box.close();box.remove();
+    }};
+  }
+  root.QuizMedia={slot,createSurface};
+})(window);
 
 ;
 /* Limit new player names by visible characters, including emoji sequences. */
@@ -2230,9 +2517,10 @@ function snapshot(game,recordedAt=new Date().toISOString()) {
   const C=core();
   if(!isObject(game)||game.finished!==true||typeof game.id!=='string'||!game.id||!isObject(game.pack)||!Array.isArray(game.players)||game.players.length<2||game.players.length>8||!Array.isArray(game.history))throw historyError('A finished game is required');
   const variants=[];
-  const historyQids=new Set([...(game.board||[]).map(slot=>slot.qid),...(game.retired||[]).map(slot=>slot.qid),...(game.history||[]).map(h=>h.qid)]);
   const variantIds=new Set();
-  for(const slot of [...(game.board||[]),...(game.retired||[])].filter(slot=>historyQids.has(slot.qid)&&!variantIds.has(slot.qid))){
+  // Without a replacement, a voided tile stays on the board as well as in retired.
+  for(const slot of [...(game.board||[]),...(game.retired||[])]){
+    if(variantIds.has(slot.qid))continue;
     const base=game.pack.questions?.find(q=>q.id===slot.qid);if(!base)throw historyError('Finished game has an unknown question');
     const q=C.variant(base,slot.level);
     variants.push({id:q.id,level:q.level,type:q.type,points:q.points,...(q.type==='choice'?{options:[...q.options],correctOptionId:q.correctOptionId}:{})});
@@ -2379,7 +2667,14 @@ function exportSave({game,lang,prefs,hidden,activePack,setup,resultsHistory=[]})
  const historyNeedsV6=history.some(item=>item?.game?.rulesVersion>=4);
  const historyNeedsV7=history.some(item=>item?.game?.rulesVersion>=5||item?.game?.questionVariants?.length>item?.game?.questionTarget);
  const minReaderVersion=Math.max(pack.schemaVersion>=3?5:(history.length?4:(legacyRound?1:(round.rulesVersion>=3?3:2))),round.rulesVersion>=5||round.retired?.length||historyNeedsV7?7:round.rulesVersion>=4||historyNeedsV6?6:0);
- return {kind:'partyquiz-save',saveSchemaVersion:legacyRound?1:SAVE_VERSION,minReaderVersion,writerAppVersion:APP_VERSION,exportedAt:new Date().toISOString(),questionPack:{id:pack.id,version:pack.version,schemaVersion:pack.schemaVersion,fingerprint:fingerprint(pack)},state:{lang,prefs,hidden,activePack,setup,game:round,resultsHistory:history}};
+ const questionPack={id:pack.id,version:pack.version,schemaVersion:pack.schemaVersion,fingerprint:fingerprint(pack)};
+ const used=new Set((round.board||[]).map(tile=>tile.qid));
+ const refs=(pack.questions||[]).filter(q=>q.media&&used.has(q.id)).map(q=>({qid:q.id,kind:q.media.kind,sha256:q.media.sha256}));
+ if(refs.length){
+   questionPack.media=refs;
+   questionPack.mediaBanks=pack.mediaBanks||[{id:pack.id,title:pack.title,version:pack.version,fingerprint:questionPack.fingerprint}];
+ }
+ return {kind:'partyquiz-save',saveSchemaVersion:legacyRound?1:SAVE_VERSION,minReaderVersion,writerAppVersion:APP_VERSION,exportedAt:new Date().toISOString(),questionPack,state:{lang,prefs,hidden,activePack,setup,game:round,resultsHistory:history}};
 }
 function normalizeHidden(value, strict=false) {
  const fail=()=>{throw archiveError(strict?'saveHiddenRecordsInvalid':'invalidHidden','Invalid hidden question records');};
@@ -2459,6 +2754,12 @@ function inspectSave(doc,packs,core) {
        try{expected=core.scoreRecord(g.mode,q,h,g.players.length,g.rulesVersion)}catch(_){throw archiveError('saveScoreIncomplete','Incomplete score record');}
       if(expected.some((x,i)=>x!==h.deltas[i]))throw archiveError('saveScoreMismatch','Score verification failed');
    }
+ }
+ if(g.finishAfterRound!=null){
+   const target=g.finishAfterRound, played=g.history.filter(r=>!r.voided).length;
+   if(g.mode!=='turns'||g.finished||!Number.isInteger(target)||target%g.players.length||
+      target<played||target>g.questionTarget||target-played>g.players.length||
+      (target===played&&g.current?.phase!=='scored'))throw archiveError('saveRoundStateInvalid','Invalid round finish target');
  }
  if(g.current){
    const c=g.current,q=variants.get(c.qid);
@@ -2568,6 +2869,44 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
   }
   function title() { return {en: 'Default + Local question bank', 'zh-Hans': '默认 + 本地题库', 'zh-Hant': '預設 + 本地題庫'}; }
   function localTitle() { return {en: 'Local question bank', 'zh-Hans': '本地题库', 'zh-Hant': '本地題庫'}; }
+  // A snapshot already contains the composed IDs. ZIP paths can differ from
+  // the original ones when two banks use the same filename for different data.
+  function unpackSnapshot(pack, Core, Archive) {
+    const marker = pack.__quizPartyMediaExport;
+    if (!object(marker) || !Array.isArray(marker.paths)) return null;
+    const clean = clone(pack);
+    delete clean.__quizPartyMediaExport;
+    for (const item of marker.paths) {
+      if (!Array.isArray(item) || item.length !== 2) return null;
+      const [i, path] = item;
+      const m = Number.isInteger(i) && clean.questions[i]?.media;
+      if (!m || typeof path !== 'string') return null;
+      m.path = path;
+    }
+    if (fingerprint(clean, Archive) !== marker.fingerprint || Core.validatePack(clean).length) return null;
+    return clean;
+  }
+  async function exportMedia(pack, assets, Media, Core, Archive) {
+    const snapshot = clone(pack), byHash = new Map(), paths = [];
+    for (const [i, q] of snapshot.questions.entries()) {
+      const m = q.media;
+      if (!m) continue;
+      const data = assets.get(m.sha256);
+      if (!data) return null;
+      if (!byHash.has(m.sha256)) {
+        const path = 'media/' + m.sha256 + '.' + m.path.split('.').pop().toLowerCase();
+        byHash.set(m.sha256, {path, data});
+      }
+      const path = byHash.get(m.sha256).path;
+      if (path !== m.path) paths.push([i, m.path]);
+      m.path = path;
+    }
+    snapshot.__quizPartyMediaExport = {fingerprint: fingerprint(pack, Archive), paths};
+    const bytes = Media.writePackage(snapshot, [...byHash.values()]);
+    const checked = await Media.readPackage(bytes, Core);
+    if (!unpackSnapshot(checked.pack, Core, Archive)) throw Error('Invalid media snapshot');
+    return bytes;
+  }
   function compose(builtins, library, Core, Archive) {
     const sources = Array.isArray(builtins) ? builtins.filter(Boolean) : [];
     const defaultPack = sources[0] || null;
@@ -2579,12 +2918,32 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
     for (const entry of entries) {
       if (!entry || typeof entry.id !== 'string' || !ID.test(entry.id)) { issues.push({id: entry?.id, code: 'entryId'}); continue; }
       if (entry.status !== 'loaded' || !entry.pack) { if (entry?.error) issues.push({id: entry.id, ...entry.error}); continue; }
-      const pack = entry.pack;
+      let pack = entry.pack;
       if (Array.isArray(pack.questions) && pack.questions.length > 50000) { issues.push({id: entry.id, code: 'questionLimit'}); continue; }
       if (pack.schemaVersion !== 3 || (Core?.validatePack && Core.validatePack(pack).length)) { issues.push({id: entry.id, code: 'invalid'}); continue; }
+      const snapshot = pack.__quizPartyMediaExport !== undefined;
+      if (snapshot) {
+        pack = unpackSnapshot(pack, Core, Archive);
+        if (!pack) { issues.push({id: entry.id, code: 'invalidExportMarker'}); continue; }
+      }
       if (base && !seen.size) seen.add(fingerprint(base, Archive));
       const fp = fingerprint(pack, Archive); if (seen.has(fp)) continue; seen.add(fp);
-      loaded.push({entry, pack});
+      loaded.push({entry, pack, snapshot});
+    }
+    if (base && loaded.some(x => x.snapshot)) {
+      for (const item of loaded.filter(x => x.snapshot)) {
+        const {categories, questions} = item.pack;
+        const n = base.questions.length, k = base.categories.length;
+        if (questions.length >= n && ordered(questions.slice(0,n)) === ordered(base.questions) &&
+            ordered(categories.slice(0,k)) === ordered(base.categories)) {
+          item.includesBase = true;
+          if (loaded.length > 1) item.pack = {...item.pack, questions:questions.slice(n), categories:categories.slice(k)};
+        }
+      }
+    }
+    const only = loaded.length === 1 && loaded[0];
+    if (only?.snapshot && (!base || only.includesBase)) {
+      return {pack:only.pack, loadedCount:only.pack.questions.length - (base?.questions.length || 0), issues};
     }
     if (!base && !loaded.length) {
       base = defaultPack;
@@ -2594,7 +2953,10 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
     const categories = [], questions = [], sourcePacks = [];
     if (base) { categories.push(...clone(base.categories || [])); questions.push(...clone(base.questions || [])); sourcePacks.push(base); }
     for (const item of loaded) {
-      const transformed = localPack(item.entry, Archive);
+      // Media banks must retain their question IDs when the same ZIP is moved
+      // or restored on a different device. A registry entry ID can be path-based.
+      const hasMedia=item.pack.questions.some(q=>q.media);
+      const transformed = localPack(hasMedia?{pack:item.pack,id:fingerprint(item.pack,Archive)}:item.entry, Archive);
       categories.push(...transformed.categories);
       questions.push(...transformed.questions);
       sourcePacks.push(transformed);
@@ -2615,6 +2977,11 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
     if (!sourcePacks.length) return {pack: null, loadedCount: 0, issues: issues.concat({code: 'noBank'} )};
     const isLocalOnly = !base;
     const pack = clone(sourcePacks[0]);
+    const mediaBanks=loaded.filter(x=>x.pack.questions.some(q=>q.media)).map(({pack})=>({
+      id:pack.id,title:pack.title,version:pack.version,fingerprint:fingerprint(pack,Archive)
+    }));
+    if(mediaBanks.length)pack.mediaBanks=mediaBanks;
+    else delete pack.mediaBanks;
     pack.id = defaultPack ? defaultPack.id : 'local-bank';
     pack.title = base && loaded.length ? title() : (isLocalOnly ? localTitle() : clone(base.title));
     pack.categories = categories;
@@ -2627,7 +2994,198 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
     }
     return {pack, loadedCount: loaded.reduce((n, x) => n + (x.pack.questions || []).length, 0), issues};
   }
-  return {compose, namespaced, fingerprint};
+  return {compose, namespaced, fingerprint, exportMedia};
+});
+
+;
+/* ZIP entries are validated in memory. Nothing is extracted to the filesystem. */
+(function(root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.NeoMediaPack = factory();
+})(globalThis, () => {
+  'use strict';
+  const MiB = 1024 * 1024, MAX_MEDIA_TOTAL = 256 * MiB, MAX_PACKAGE_BYTES = 322 * MiB;
+  const types = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', mp4:'video/mp4',
+    wav:'audio/wav', flac:'audio/flac', mp3:'audio/mpeg' };
+  const ext = path => path.split('.').pop().toLowerCase();
+  const mime = (kind,path) => types[ext(path)] || '';
+  const decoder = new TextDecoder('utf-8', {fatal:true});
+  const encoder = new TextEncoder();
+  function check(ok,code='invalid-package',path='') {
+    if(!ok)throw Object.assign(new Error(code+(path?' · '+path:'')),{code,path});
+  }
+  const bytesOf = data => data instanceof Uint8Array ? data : new Uint8Array(data);
+  const u16 = (a,i) => a[i] | a[i+1]<<8;
+  const u32 = (a,i) => (u16(a,i) | u16(a,i+2)<<16)>>>0;
+  const crcTable = Uint32Array.from({length:256},(_,i)=>{
+    for(let k=0;k<8;k++)i=(i>>>1)^(i&1?0xedb88320:0);
+    return i>>>0;
+  });
+  function crc32(data) {
+    let n=0xffffffff;
+    for(let i=0;i<data.length;i++) n=(n>>>8)^crcTable[(n^data[i])&255];
+    return (n^0xffffffff)>>>0;
+  }
+  async function sha256(bytes) {
+    const digest=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  function maxSize(path) {
+    if(path==='bank.json')return 64*MiB;
+    if(path==='manifest.json')return MiB;
+    const type=types[ext(path)];
+    check(path.startsWith('media/') && typeof type==='string','media-extension',path);
+    return (type.startsWith('image/')?5:20)*MiB;
+  }
+  function validPath(path) {
+    return path.length<=512 && !/[\\\x00-\x1f:*?"<>|]/.test(path)
+      && !path.split('/').some(part=>!part||part==='.'||part==='..'||/[ .]$/.test(part));
+  }
+  function directory(input) {
+    const a=bytesOf(input);
+    check(a.length>=22 && a.length<=MAX_PACKAGE_BYTES,'package-size');
+    let end=a.length-22;
+    const lo=Math.max(0,a.length-65557);
+    while(end>=lo&&(u32(a,end)!==0x06054b50||end+22+u16(a,end+20)!==a.length))end--;
+    check(end>=lo&&!u32(a,end+4));
+    const count=u16(a,end+10),start=u32(a,end+16);
+    check(count===u16(a,end+8)&&count<65535&&start+u32(a,end+12)===end);
+    let pos=start,total=0;
+    const entries=[],seen=new Set();
+    for(let i=0;i<count;i++) {
+      check(pos+46<=end && u32(a,pos)===0x02014b50);
+      const flags=u16(a,pos+8),method=u16(a,pos+10),crc=u32(a,pos+16);
+      const size=u32(a,pos+24),compressed=u32(a,pos+20),off=u32(a,pos+42),len=u16(a,pos+28);
+      const name=decoder.decode(a.subarray(pos+46,pos+46+len));
+      const directory=name.endsWith('/'),path=directory?name.slice(0,-1):name;
+      check(!(flags&1) && (method===0||method===8) && (u16(a,pos+40)&0xf000)!==0xa000);
+      pos+=46+len+u16(a,pos+30)+u16(a,pos+32);
+      const identity=path.normalize('NFC').toLowerCase();
+      check(pos<=end&&validPath(path)&&!seen.has(identity),'media-path',path);
+      seen.add(identity);
+      check(off+30<=start && u32(a,off)===0x04034b50 && u16(a,off+8)===method && !(u16(a,off+6)&1));
+      const dataStart=off+30+len+u16(a,off+28);
+      check(u16(a,off+26)===len && dataStart+compressed<=start &&
+        decoder.decode(a.subarray(off+30,off+30+len))===name);
+      if(directory){check(!size&&(path==='media'||path.startsWith('media/')));continue;}
+      check(size>0 && size<=maxSize(path),'media-size',path);
+      if(path.startsWith('media/'))total+=size;
+      check(total<=MAX_MEDIA_TOTAL,'package-uncompressed-size');
+      entries.push({path,size,crc,method,data:a.subarray(dataStart,dataStart+compressed)});
+    }
+    check(pos===end && seen.has('bank.json'),'missing-bank');
+    return entries;
+  }
+  function verify(entry, data) {
+    check(data.length===entry.size && crc32(data)===entry.crc,'media-crc',entry.path);
+    return data;
+  }
+  async function expand(entry) {
+    if(!entry.method)return verify(entry,entry.data);
+    check(typeof DecompressionStream==='function','compression-unavailable');
+    const reader=new Blob([entry.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const bytes=new Uint8Array(entry.size);
+    let at=0;
+    try {
+      while(true) {
+        const {done,value}=await reader.read();
+        if(done)break;
+        check(at+value.length<=bytes.length,'media-size',entry.path);
+        bytes.set(value,at);at+=value.length;
+      }
+      return verify(entry,bytes.subarray(0,at));
+    } finally { await reader.cancel().catch(()=>{}); }
+  }
+  function validateSignature(file,bytes) {
+    const text=(at,n)=>String.fromCharCode(...bytes.subarray(at,at+n));
+    const match={
+      'image/png':()=>u32(bytes,0)===0x474e5089&&u32(bytes,4)===0x0a1a0a0d&&text(12,4)==='IHDR',
+      'image/jpeg':()=>u16(bytes,0)===0xd8ff&&bytes[2]===255,
+      'audio/wav':()=>text(0,4)==='RIFF'&&text(8,4)==='WAVE',
+      'audio/mpeg':()=>text(0,3)==='ID3'||(bytes[0]===255&&(bytes[1]&0xe0)===0xe0),
+      'audio/flac':()=>text(0,4)==='fLaC',
+      'video/mp4':()=>text(4,4)==='ftyp'
+    };
+    check(bytes.length>=16&&match[mime('',file)]?.(),'media-format',file);
+  }
+  function parse(files,core) {
+    const raw=files.get('bank.json');
+    check(raw,'missing-bank');
+    let pack;
+    try {pack=JSON.parse(decoder.decode(raw));} catch {check(false,'invalid-json','bank.json');}
+    check(pack?.schemaVersion===3&&Array.isArray(pack.questions),'schema-version');
+    const errors=core?.validatePack(pack);
+    if(errors?.length)throw Object.assign(new Error('Invalid bank'),{code:'core-validation',details:errors});
+    const media=[], refs=new Map();
+    let mediaBytes=0;
+    for(const q of pack.questions) {
+      const m=q.media;
+      if(m===undefined)continue;
+      check(m&&typeof m.path==='string'&&m.path.startsWith('media/')&&mime(m.kind,m.path).startsWith(m.kind+'/'),'media-format',q.id);
+      const data=files.get(m.path);
+      check(data,'media-missing',m.path);
+      check(m.bytes===undefined||m.bytes===data.length,'media-size',m.path);
+      if(!refs.has(m.path)) {
+        validateSignature(m.path,data);
+        refs.set(m.path,[]);media.push({path:m.path,data});mediaBytes+=data.length;
+      }
+      refs.get(m.path).push(m);
+    }
+    for(const path of files.keys())if(path.startsWith('media/'))check(refs.has(path),'media-unused',path);
+    return {pack,files,refs,media,jsonBytes:raw.length,mediaBytes};
+  }
+  function assign(result, entry,hash) {
+    for(const m of result.refs.get(entry.path)) {
+      check(!m.sha256||m.sha256.toLowerCase()===hash,'media-hash',entry.path);
+      m.sha256=hash;m.bytes=entry.data.length;
+    }
+  }
+  async function readPackage(input,core) {
+    const files=new Map();
+    for(const e of directory(input))files.set(e.path,await expand(e));
+    const result=parse(files,core);
+    for(const m of result.media)assign(result,m,await sha256(m.data));
+    return result;
+  }
+  function readPackageSync(input,core) {
+    const files=new Map();
+    for(const e of directory(input)){
+      const data=e.method===0?e.data:require('node:zlib').inflateRawSync(e.data,{maxOutputLength:e.size});
+      files.set(e.path,verify(e,data));
+    }
+    const result=parse(files,core);
+    for(const m of result.media)assign(result,m,require('node:crypto').createHash('sha256').update(m.data).digest('hex'));
+    return result;
+  }
+  function writePackage(pack,media) {
+    const files=[{path:'bank.json',data:encoder.encode(JSON.stringify(pack))},...media];
+    const a=[],index=[];
+    let offset=0,dirSize=0,total=0;
+    for(const file of files) {
+      const data=bytesOf(file.data),name=encoder.encode(file.path),crc=crc32(data);
+      check(validPath(file.path)&&data.length<=maxSize(file.path),'media-size',file.path);
+      if(file.path!=='bank.json')total+=data.length;
+      check(total<=MAX_MEDIA_TOTAL && files.length<65535,'package-size');
+      const head=new Uint8Array(30),record=new Uint8Array(46);
+      const h=new DataView(head.buffer),r=new DataView(record.buffer);
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);
+      h.setUint16(6,2048,true);h.setUint16(12,33,true);h.setUint32(14,crc,true);
+      h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+      r.setUint32(0,0x02014b50,true);r.setUint16(4,20,true);record.set(head.subarray(4),6);
+      r.setUint32(42,offset,true);
+      a.push(head,name,data);index.push(record,name);
+      offset+=head.length+name.length+data.length;dirSize+=record.length+name.length;
+    }
+    const end=new Uint8Array(22),e=new DataView(end.buffer);
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);
+    e.setUint32(12,dirSize,true);e.setUint32(16,offset,true);
+    check(offset+dirSize+22<=MAX_PACKAGE_BYTES,'package-size');
+    const out=new Uint8Array(offset+dirSize+22);
+    let pos=0;
+    for(const part of [...a,...index,end]){out.set(part,pos);pos+=part.length;}
+    return out;
+  }
+  return Object.freeze({mime,sha256,MAX_PACKAGE_BYTES,MAX_MEDIA_TOTAL,readPackage,readPackageSync,writePackage});
 });
 
 ;
@@ -2639,6 +3197,7 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
   'use strict';
   const MAX_FILE_BYTES = 64 * 1024 * 1024;
   const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
+  const MAX_MEDIA_TOTAL = 256 * 1024 * 1024;
   const MAX_QUESTIONS = 50000;
   const MAX_ENTRIES = 32;
   const DB_VERSION = 1;
@@ -2647,6 +3206,7 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
   const error = (code, message, details) => Object.assign(new Error(message || code), { code, details });
   const bytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
   const fingerprint = (pack, archive) => archive?.fingerprint ? archive.fingerprint(pack) : JSON.stringify(pack);
+  const mediaPack = () => root.NeoMediaPack || (typeof require==='function'?require('./media-pack.js'):null);
 
   function validate(pack, core, size) {
     if (!pack || typeof pack !== 'object' || Array.isArray(pack)) return { code: 'invalid-json', message: 'Bank must be an object.' };
@@ -2733,17 +3293,29 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
       try {
         const file = handle ? await handle.getFile() : source;
         if (!file || typeof file.text !== 'function') return invalid(item, 'not-file');
-        if (file.size > MAX_FILE_BYTES) return invalid(item, 'file-size');
-        const text = await file.text();
-        const size = file.size ?? new TextEncoder().encode(text).byteLength;
-        const pack = JSON.parse(text.replace(/^\uFEFF/, ''));
-        const failure = validate(pack, core, size);
+        const isPackage = /\.(?:qpack|zip)$/i.test(file.name || item.name);
+        const size = file.size ?? 0;
+        if(size>(isPackage?mediaPack()?.MAX_PACKAGE_BYTES:MAX_FILE_BYTES))return invalid(item,'file-size');
+        let pack, media = [], packageMeta = null;
+        if (isPackage) {
+          if (!mediaPack()?.readPackage || typeof file.arrayBuffer !== 'function') return invalid(item, 'media-package-unavailable');
+          packageMeta = await mediaPack().readPackage(await file.arrayBuffer(), core);
+          pack = packageMeta.pack;
+          media = packageMeta.media.map(x => ({path:x.path, data:x.data instanceof ArrayBuffer ? x.data : x.data.buffer.slice(x.data.byteOffset, x.data.byteOffset + x.data.byteLength)}));
+        } else {
+          const text = await file.text();
+          pack = JSON.parse(text.replace(/^\uFEFF/, ''));
+        }
+        if (!isPackage && (pack.questions || []).some(q => q.media !== undefined)) return invalid(item, 'media-package-required');
+        const jsonBytes = isPackage ? (packageMeta.jsonBytes ?? new TextEncoder().encode(JSON.stringify(pack)).byteLength) : size;
+        const mediaBytes = isPackage ? (packageMeta.mediaBytes || media.reduce((n,x) => n + x.data.byteLength, 0)) : 0;
+        const failure = validate(pack, core, jsonBytes);
         if (failure) return invalid(item, failure.code);
         const fp = fingerprint(pack, archive);
         return {...item, id:item.id || 'browser-' + keyOf(fp), name:file.name || item.name,
-          status:'loaded', pack, bytes:size, fingerprint:fp, handle};
+          status:'loaded', pack, bytes:jsonBytes, jsonBytes, mediaBytes, fingerprint:fp, handle, media};
       } catch (e) {
-        return invalid(item, e.name === 'NotFoundError' ? 'missing' : e.name === 'SyntaxError' ? 'invalid-json' : 'not-file');
+        return invalid(item,typeof e.code==='string'?e.code:e.name==='NotFoundError'?'missing':e.name==='SyntaxError'?'invalid-json':'not-file');
       }
     }
     async function refresh(entry) {
@@ -2756,19 +3328,20 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
       return failure ? invalid(entry, failure.code) : entry;
     }
     async function evaluate(state, reload = true) {
-      let size = state.mode === 'merge' && defaultPack && state.entries.length ? (defaultSize ??= bytes(defaultPack)) : 0;
+      let size = state.mode === 'merge' && defaultPack && state.entries.length ? (defaultSize ??= bytes(defaultPack)) : 0, mediaSize = 0;
       let count = state.mode === 'merge' ? defaultPack?.questions.length || 0 : 0;
       const entries = [];
       for (const saved of state.entries) {
         const item = reload ? await refresh(saved) : saved;
         const {handle, ...entry} = item;
         if (entry.status === 'loaded') {
-          const extra = entry.bytes + 512 * (entry.pack.questions.length + (entry.pack.categories || []).length);
-          if (size + extra > MAX_TOTAL_BYTES || count + entry.pack.questions.length > MAX_QUESTIONS) {
+          const extra = (entry.jsonBytes ?? entry.bytes ?? 0) + 512 * (entry.pack.questions.length + (entry.pack.categories || []).length);
+          const nextMedia = mediaSize + (entry.mediaBytes || 0);
+          if (size + extra > MAX_TOTAL_BYTES || nextMedia > MAX_MEDIA_TOTAL || count + entry.pack.questions.length > MAX_QUESTIONS) {
             entries.push(invalid(entry, 'library-limit'));
             continue;
           }
-          size += extra;
+          size += extra; mediaSize = nextMedia;
           count += entry.pack.questions.length;
         }
         entries.push(entry);
@@ -2776,11 +3349,12 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
       return {mode:state.mode, entries};
     }
     async function getLibrary() { return evaluate(await readState()); }
+
     async function pickFiles() {
       if (typeof host.showOpenFilePicker === 'function') {
         try {
           return await host.showOpenFilePicker({multiple:true, types:[
-            {description:'JSON', accept:{'application/json':['.json']}}
+          {description:'Question bank or media package', accept:{'application/json':['.json'], 'application/zip':['.qpack', '.zip']}}
           ]});
         } catch (e) {
           if (e.name === 'AbortError') return null;
@@ -2790,12 +3364,14 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
       return new Promise(resolve => {
         const input = host.document.createElement('input');
         input.type = 'file';
-        input.accept = '.json,application/json';
+        input.accept = '.json,.qpack,.zip,application/json,application/zip';
         input.multiple = true;
+        input.hidden = true;
+        host.document.body.append(input);
         const finish = value => { input.remove(); resolve(value); };
         input.addEventListener('change', () => finish(Array.from(input.files || [])), {once:true});
         input.addEventListener('cancel', () => finish(null), {once:true});
-        input.click();
+        try { input.click(); } catch (error) { input.remove(); throw error; }
       });
     }
     async function selectBanks(mode, languageOrFiles) {
@@ -2805,12 +3381,12 @@ if(typeof module!=='undefined'&&module.exports) module.exports=api;
       const reject = item => ({cancelled:false, rejected:[item]});
       if (files.length > MAX_ENTRIES) return reject(invalid({}, 'path-limit'));
       const incoming = [];
-      let bytesRead = 0;
+      let bytesRead = 0, mediaRead = 0;
       for (const source of files) {
         const item = await readFile(source);
         if (item.status !== 'loaded') return reject(item);
-        bytesRead += item.bytes;
-        if (bytesRead > MAX_TOTAL_BYTES) return reject(invalid(item, 'library-limit'));
+        bytesRead += item.jsonBytes ?? item.bytes ?? 0; mediaRead += item.mediaBytes || 0;
+        if (bytesRead > MAX_TOTAL_BYTES || mediaRead > MAX_MEDIA_TOTAL) return reject(invalid(item, 'library-limit'));
         incoming.push(item);
       }
       return exclusive(async () => {
@@ -3862,6 +4438,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   'use strict';
   const C = window.NeoCore, DICT = window.NeoI18n, audio = window.NeoAudio, Archive = window.NeoArchive, Stats = window.NeoStats, ResultsHistory = window.NeoResultsHistory, HistoryStorage = window.NeoHistoryStorage, Cache = window.NeoCache, ImportErrors = window.NeoImportErrors, HistoricalBuiltin = window.NeoHistoricalBuiltin, BankLibrary = window.NeoBankLibrary;
   const Desktop = window.NeoDesktop && typeof window.NeoDesktop.getLibrary === 'function' ? window.NeoDesktop : null;
+  const questionMedia=window.QuizMedia?.createSurface(), previewMedia=window.QuizMedia?.createSurface();
   let desktopFullscreen = false;
   const Names = window.NeoPlayerNames, Categories=window.NeoCategoryFilter, Clock=window.NeoGameClock, Motion=window.NeoMotion;
   const storageSuffix = window.NeoStorageNamespace ? '.' + window.NeoStorageNamespace : '';
@@ -3918,6 +4495,22 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   const imported=[...new Map(validPacks(reads[0].status==='fulfilled'?reads[0].value:[]).map(p=>[p.id,p])).values()];
   let cachedGamePacks=validPacks(reads[1].status==='fulfilled'?reads[1].value:[]);
   let packs = composite?.pack ? [composite.pack] : [...builtins.filter(p => !imported.some(a => a.id === p.id)), ...imported];
+  // The media test bank is shipped separately from the normal builtin bank.
+  // It is parsed once from the build-time ZIP so its bytes work in both the
+  // browser bundle and the offline Windows application without a file import.
+  let embeddedMediaPack = null, embeddedMedia = [];
+  try {
+    const encoded = window.NEO_MEDIA_TEST_ZIP_BASE64;
+    if (typeof encoded === 'string' && encoded) {
+      const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+      const parsed = await window.NeoMediaPack.readPackage(bytes, C);
+      if (parsed.pack?.id === 'media-test' && parsed.pack.questions?.length === 10) {
+        embeddedMediaPack = C.normalizePack(parsed.pack);
+        embeddedMedia = parsed.media;
+        packs.push(embeddedMediaPack);
+      }
+    }
+  } catch (error) { console.error('Could not load embedded media test bank', error); }
   const state = {
     lang: C.LANGUAGES.includes(window.NeoInitialLanguage) ? window.NeoInitialLanguage : (C.LANGUAGES.includes(saved.lang) ? saved.lang : 'zh-Hans'),
     prefs: {sfx: saved.prefs?.sfx !== false, music: saved.prefs?.music === true, reduced: saved.prefs?.reduced === true},
@@ -3927,6 +4520,37 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     library: {filter:'active', query:'', from:'home', scope:'all'}, modal: null, flowPages: {}
   };
   state.boardCursor = null;
+  const localAssets=new Map();
+  const embeddedAssets=new Map();
+  if (embeddedMediaPack) {
+    const files=new Map(embeddedMedia.map(m=>[m.path,m.data]));
+    for (const {media} of embeddedMediaPack.questions)
+      embeddedAssets.set(media.sha256,files.get(media.path));
+  }
+  function indexMedia(library) {
+    const pinned=new Set((state.game?.pack?.questions||[]).map(q=>q.media?.sha256).filter(Boolean));
+    for(const id of localAssets.keys())if(!pinned.has(id)&&!embeddedAssets.has(id))localAssets.delete(id);
+    for(const [id, bytes] of embeddedAssets) localAssets.set(id, bytes);
+    for(const entry of library.entries||[]){
+      if(entry.status!=='loaded'||!entry.media?.length)continue;
+      const files=new Map(entry.media.map(m=>[m.path,m.data]));
+      for(const {media} of entry.pack.questions){
+        if(media?.sha256&&files.has(media.path))localAssets.set(media.sha256,files.get(media.path));
+      }
+    }
+  }
+  function mediaSource(q,preview=false) {
+    if(!q?.media)return null;
+    const media=q.media,phase=preview?'inspect':state.game.current.phase;
+    return {media,language:state.lang,phase,
+      key:[preview?'preview':state.game.id,q.id,media.sha256].join('/'),
+      load:async()=>{
+        const bytes=localAssets.get(media.sha256);
+        if(!bytes||await window.NeoMediaPack.sha256(bytes)!==media.sha256)throw Error('Missing or changed question media');
+        return new Blob([bytes],{type:window.NeoMediaPack.mime(media.kind,media.path)});
+      }};
+  }
+  indexMedia(localLibrary);
   const recordedFinishedGames=new WeakSet(), pendingHistoryRecords=new Map();
   let historyStore, historyWrites=Promise.resolve(), historyStorageFailed=false, historyRefreshPending=false;
   try{historyStore=HistoryStorage?.create({indexedDB:window.indexedDB,databaseName:'quizparty.offline-history.v1'+storageSuffix,normalize:ResultsHistory.normalize,openTimeoutMs:5000});}
@@ -4117,7 +4741,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   }
   function header() {
     $('#header').innerHTML = `<div class="topbar-inner">
-      <button type="button" class="utility brand" data-action="home" aria-label="${e(t('home'))}"><img class="brand-mark" src="assets/icons/quiz-party.svg?v=8c51b7d1f1" width="36" height="36" alt="" draggable="false"><strong>${e(t('brand'))}</strong></button>
+      <button type="button" class="utility brand" data-action="home" aria-label="${e(t('home'))}"><img class="brand-mark" src="assets/icons/quiz-party.svg?v=c007439240" width="36" height="36" alt="" draggable="false"><strong>${e(t('brand'))}</strong></button>
       <nav class="header-actions" aria-label="${e(t('headerNavigation'))}">
         <div class="locale-switch" role="group" aria-label="${e(t('uiLanguage'))}">${C.LANGUAGES.map(l=>`<button data-action="lang" data-lang="${l}" lang="${l}" aria-pressed="${state.lang===l}" aria-label="${e(LANG_NAMES[l])}">${SHORT_NAMES[l]}</button>`).join('')}</div>
         ${L('library',t('library'),'book')}${L('rules',t('rules'),'help')}
@@ -4136,7 +4760,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     if(state.view==='board'){
       if(!g)state.view='home';
       else if(g.current)state.view='question';
-      else if(!remaining(g).length){Clock.finish(g);state.resultHistoryId=null;state.view='results';}
+      else if(!remaining(g).length){g.finishAfterRound=null;Clock.finish(g);state.resultHistoryId=null;state.view='results';}
     }
     if(state.view==='results'&&!resultGame())state.view='home';
     rememberFinishedGame();
@@ -4147,7 +4771,9 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const screen=[state.view,state.game?.current?.qid,state.game?.current?.phase].join(':');
     if(screen!==renderedScreen){const stage=$('#game-stage');if(stage){stage.scrollTop=0;stage.scrollLeft=0;}renderedScreen=screen;}
     const views = {home:homeView,setup:setupView,board:boardView,question:questionView,library:libraryView,results:resultsView};
-    main.innerHTML = (views[state.view] || homeView)();
+    const html=(views[state.view] || homeView)();
+    if(questionMedia)questionMedia.render(main,html,state.view==='question'?mediaSource(currentQ()):null);
+    else main.innerHTML=html;
     main.className = 'view-' + state.view;
     audio.configure(state.prefs);
     if (state.modal) renderDialog();
@@ -4163,7 +4789,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       context:state.modal?'modal-'+state.modal.type:state.view+'-'+(state.game?.current?.phase||''),
       busy,
       contextObj:{
-        reservedCodes:state.view==='question'&&state.game?.current?.phase==='answer'&&!state.modal?Array.from({length:6},(_,i)=>'Digit'+(i+1)):[],
+        reservedCodes:state.view==='question'&&state.game?.current?.phase==='answer'&&!state.modal?Array.from({length:4},(_,i)=>'Digit'+(i+1)):[],
         onEscapeEditing:()=>{document.activeElement?.blur();(state.modal?dialog:main).focus({preventScroll:true});},
         onBoardKey:handleBoardKey
       }
@@ -4275,8 +4901,11 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     setupPlanCache=null;state.setup.questionCount=normalizeRoundChoice(pack);
   }
   function roundConfig(pack=getPack(),mode=state.setup.mode,players=state.setup.count) {
-    const step=mode==='turns'?Math.max(2,players):12, eligible=setupQuestions(pack);
-    const min=mode==='turns'?Math.max(step,Math.ceil(8/Math.max(1,players))*players):12;
+    const mediaTest=pack?.id==='media-test';
+    const step=mode==='turns'?Math.max(2,players):(mediaTest?pack.questions.length:12);
+    const eligible=setupQuestions(pack);
+    const min=mediaTest?Math.floor(pack.questions.length/step)*step:
+      mode==='turns'?Math.max(step,Math.ceil(8/step)*step):12;
     const choiceCount=eligible.reduce((n,q)=>n+(C.forms(q).includes('choice')?1:0),0);
     const openCount=eligible.reduce((n,q)=>n+(C.forms(q).includes('open')?1:0),0);
     let max=Math.floor(Math.min(eligible.length,96)/step)*step;
@@ -4296,7 +4925,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const allowed=new Set(setupQuestions(pack).map(q=>q.id));
     const excluded=pack.questions.filter(q=>!allowed.has(q.id)).map(q=>q.id), key=excluded.join('|');
     if(!setupPlanCache||setupPlanCache.pack!==pack||setupPlanCache.count!==count||setupPlanCache.key!==key||setupPlanCache.mode!==state.setup.mode) {
-      setupPlanCache={pack,count,key,mode:state.setup.mode,plan:C.planBoard(pack,excluded,count,Math.random,state.setup.mode==='turns'?{flexibleCount:true}:undefined)};
+      setupPlanCache={pack,count,key,mode:state.setup.mode,plan:C.planBoard(pack,excluded,count,Math.random,(state.setup.mode==='turns'||pack?.id==='media-test')?{flexibleCount:true}:undefined)};
     }
     return setupPlanCache.plan;
   }
@@ -4312,8 +4941,8 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const plan=roundPlan(getPack(),step);
     return `<div class="back-line">${B('home',t('back'),'small','','back')}</div><section class="setup-layout"><div class="setup-left"><div class="kicker">${e(t('setupKicker'))}</div><h1 class="display">${e(t('setupTitle'))}</h1><p>${e(t('setupSub'))}</p><div class="rule-ticket"><strong>${e(t(s.mode))}</strong><p>${e(t('rules'+({together:'Together',buzz:'Buzz',turns:'Turns'}[s.mode])))}</p></div>${balancePreview(plan,step)}</div>
       <div class="panel setup-panel"><div class="field-label">${e(t('playerCount'))}</div><div class="count-switch" aria-label="${e(t('playerCount'))}">${[2,3,4,5,6,7,8].map(n=>`<button data-action="count" data-count="${n}" data-key-preferred="Digit${n}" aria-pressed="${s.count===n}">${n}</button>`).join('')}</div>
-      <div class="round-picker"><div class="round-picker-heading"><span class="field-label">${e(t('roundQuestionCount'))}</span><span class="round-picker-help">${e(t(s.mode==='turns'?'roundStepHintTurns':'roundStepHint',{step:cfg.step,max:maxRounds}))}${s.mode==='turns'?` · ${e(t('roundPerPlayer',{n:Math.floor(step/s.count)}))}`:''}</span></div>
-      <div class="round-stepper" aria-label="${e(t('roundQuestionCount'))}"><button type="button" data-action="question-count" data-delta="-${cfg.step}" data-key-preferred="Minus" ${step<=cfg.min?'disabled':''} aria-label="${e(t('roundLess',{n:cfg.step}))}">−${cfg.step}</button><output>${step||'—'} <small>${e(t('roundQuestionUnit'))}</small></output><button type="button" data-action="question-count" data-delta="${cfg.step}" data-key-preferred="Equal" ${step>=maxRounds?'disabled':''} aria-label="${e(t('roundMore',{n:cfg.step}))}">+${cfg.step}</button></div></div>
+      <div class="round-picker"><div class="round-picker-heading"><span class="field-label">${e(t('roundQuestionCount'))}</span><span class="round-picker-help">${e(getPack().id==='media-test'?packTitle(getPack()):t(s.mode==='turns'?'roundStepHintTurns':'roundStepHint',{step:cfg.step,max:maxRounds}))}${s.mode==='turns'?` · ${e(t('roundPerPlayer',{n:Math.floor(step/s.count)}))}`:''}</span></div>
+      ${getPack().id==='media-test'?`<div class="round-stepper"><output>${step||'—'} <small>${e(t('roundQuestionUnit'))}</small></output></div>`:`<div class="round-stepper" aria-label="${e(t('roundQuestionCount'))}"><button type="button" data-action="question-count" data-delta="-${cfg.step}" data-key-preferred="Minus" ${step<=cfg.min?'disabled':''} aria-label="${e(t('roundLess',{n:cfg.step}))}">−${cfg.step}</button><output>${step||'—'} <small>${e(t('roundQuestionUnit'))}</small></output><button type="button" data-action="question-count" data-delta="${cfg.step}" data-key-preferred="Equal" ${step>=maxRounds?'disabled':''} aria-label="${e(t('roundMore',{n:cfg.step}))}">+${cfg.step}</button></div>`}</div>
       <div class="names-heading"><span class="field-label">${e(t('names'))}</span><span id="name-limit" class="hint">${e(t('nameLimit'))}</span></div><div class="name-grid">${Array.from({length:s.count},(_,i)=>`<label class="name-field"><span aria-hidden="true">${i+1}</span><input data-name="${i}" autocomplete="off" aria-describedby="name-limit" value="${e(s.names[i])}" aria-label="${e(t('player',{n:i+1}))}" placeholder="${e(t('player',{n:i+1}))}"></label>`).join('')}</div>
       <div class="setup-pack-row"><span class="field-label">${e(t('pack'))}</span>${packPickerButton('setup')}</div>
       <div class="setup-filter-row"><span class="field-label">${e(t('categoryFilter'))}</span>${B('categories',t('selectedCategories',{n:selectedCategories().length,total:Categories.listGroups(getPack()).length}),'small','aria-haspopup="dialog"','settings')}</div>
@@ -4344,8 +4973,10 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     }).join('');
     const pager=pages>1?`<nav class="board-pagination" aria-label="${e(t('boardTitle'))}">${B('board-prev',t('prev'),'small',state.boardPage===0?'disabled':'','back')}<span class="board-page-count" aria-live="polite">${state.boardPage+1} / ${pages}</span>${B('board-next',t('nextPage'),'small',state.boardPage===pages-1?'disabled':'','arrow')}</nav>`:'';
     const pickerIndex=activeHistory(g).length%g.players.length;
+    const pending=Number.isInteger(g.finishAfterRound)?turnFinishStatus(g):null;
+    const pendingHint=pending?'<span class="tag yellow" role="status">'+e(t('finishRoundNotice',{remaining:pending.remaining}))+'</span>':'';
     return `<div class="page-top"><div><h1>${e(t('boardTitle'))}</h1></div><div class="row"><span class="tag yellow">${e(t(g.mode))}</span>${B('finish',t('finish'),'small','','flag')}</div></div>${scoresStrip()}
-      <div class="board-toolbar"><div class="row"><span class="tag black">${e(t('questionPicker',{name:g.players[g.mode==='turns'?C.currentPlayer(g):pickerIndex]}))}</span></div><span class="kicker">${state.lang==='en'?'100 / 200 / 300 / 400':'100、200、300、400'} ${e(t('points'))} · ${e(t('tileChoice'))} / ${(g.pack.schemaVersion===3?[200,400,600,800]:[500,600,700,800]).join(state.lang==='en'?' / ':'、')} ${e(t('points'))} · ${e(t('tileOpen'))}</span></div>
+      <div class="board-toolbar"><div class="row">${pendingHint}<span class="tag black">${e(t('questionPicker',{name:g.players[g.mode==='turns'?C.currentPlayer(g):pickerIndex]}))}</span></div><span class="kicker">${state.lang==='en'?'100 / 200 / 300 / 400':'100、200、300、400'} ${e(t('points'))} · ${e(t('tileChoice'))} / ${(g.pack.schemaVersion===3?[200,400,600,800]:[500,600,700,800]).join(state.lang==='en'?' / ':'、')} ${e(t('points'))} · ${e(t('tileOpen'))}</span></div>
       <section class="board-fixed-grid" style="--board-rows:${Math.max(1,Math.ceil(Math.min(BOARD_PAGE_SIZE,visible.length-begin)/8))}" role="group" aria-label="${e(t('boardTitle'))}">${cards||`<div class="board-empty">${e(t('noMatches'))}</div>`}</section>
       <div class="board-footer"><span>${e(packTitle(g.pack))}</span>${pager||`<span class="board-keyboard-help">${e(t(state.boardCursor?'boardKeys':'boardKeysEmpty'))}</span>`}<span>${e(t('roundProgress',{n:activeHistory(g).length,total:g.questionTarget||g.board.length}))}</span></div>`;
   }
@@ -4443,9 +5074,13 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       requestAnimationFrame(update);
     });
   }
+  function questionBody(q) {
+    const text=triplePrompt(q);
+    return q.media&&window.QuizMedia?'<div class="qm-body">'+text+window.QuizMedia.slot+'</div>':text;
+  }
   function triplePrompt(q, compact=false) {
     const group='prompt-'+q.id+'-'+(q.type||'base');
-    return `<div class="flow-group prompt-group" data-flow-group-root="${e(group)}"><div class="triple-grid prompt-grid">${C.LANGUAGES.map(l=>`<section class="lang-cell prompt-cell" lang="${l}"><span class="language-label">${LANG_NAMES[l]}</span>${flow(q.locales[l].prompt,group+'-'+l,32)}</section>`).join('')}</div>${flowPager(group)}</div>`;
+    return `<div class="flow-group prompt-group" data-flow-group-root="${e(group)}"><div class="prompt-grid">${C.LANGUAGES.map(l=>`<section class="lang-cell prompt-cell" lang="${l}"><span class="language-label">${LANG_NAMES[l]}</span>${flow(q.locales[l].prompt,group+'-'+l,32)}</section>`).join('')}</div>${flowPager(group)}</div>`;
   }
   function answerText(q,language){
     const tr=q.locales[language];if(q.type==='choice')return tr.optionLabels[q.correctOptionId];
@@ -4503,15 +5138,15 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const race=C.isRace(g.mode,q),all=C.isCollective(g.mode,q),reveal=cur.phase!=='answer';
     const buzzOrder=Array.from({length:g.players.length},(_,i)=>(i+activeHistory(g).length)%g.players.length);
     return `<div class="question-top"><div class="row">${B('question-back',t('back'),'small','','back')}<span class="tag question-type-marker" data-question-type="${q.type}">${e(t(g.mode))}${g.rulesVersion<5?' · '+e(t('legacyRound')):''}</span></div>${reveal?tools(q,g.pack.id):''}</div>
-      ${scoresStrip()}<div style="--prompt-height:${q.type==='choice'&&q.options.length>4?228:280}px" class="question-content ${reveal?'revealed':'answering'} ${q.type==='open'?'is-open':''} ${race?'is-race':''}">
-      <section class="question-panel" data-question-type="${q.type}"><div class="question-band"><div class="row"><strong>${e(questionTag(g.pack.questions.find(x=>x.id===q.id),g.pack))}</strong>${questionBadges(q,g.mode)}</div><span class="question-value">${q.points}<small>${e(t('points'))}</small></span></div>${triplePrompt(q)}</section>
+      ${scoresStrip()}<div class="question-content ${reveal?'revealed':'answering'} ${q.type==='open'?'is-open':''} ${race?'is-race':''}">
+      <section class="question-panel" data-question-type="${q.type}"><div class="question-band"><div class="row"><strong>${e(questionTag(g.pack.questions.find(x=>x.id===q.id),g.pack))}</strong>${questionBadges(q,g.mode)}</div><span class="question-value">${q.points}<small>${e(t('points'))}</small></span></div>${questionBody(q)}</section>
       ${!reveal?`<div class="question-instruction">${icon(race?'bolt':all?'users':'card')}<span>${e(questionInstruction(g,q,cur))}</span>${!all&&!race?`<strong>${e(t('answerer',{name:g.players[cur.answerer]}))}</strong>`:''}</div>`:''}
       ${!reveal&&race?`<section class="answerer-panel"><strong>${e(t('whoBuzzed'))}</strong><div class="answerer-buttons">${buzzOrder.map(i=>B('answerer',g.players[i],Array.from(g.players[i]).length>8?'small long-name':'small',`data-player="${i}" data-key-preferred="${'Key'+'ASDFGHJK'[i]}" aria-pressed="${cur.answerer===i}"`)).join('')}</div></section>`:''}
       ${!reveal?B('pass',t(g.rulesVersion<5?'legacySkip':passAction(g,q,cur),{h:C.wrongCost(g.mode,q,g.rulesVersion)}),'small','','cross'):''}
       ${!reveal?optionsView(q,cur,canChooseOption(g,q,cur),false):''}
       ${reveal?tripleAnswer(q):''}
       ${cur.phase==='judge'?judgmentView(q,cur):''}${cur.phase==='scored'?scoredView(q,cur):''}</div>
-      <div class="question-bottom"><span class="hint">${e(t(C.wrongCost(g.mode,q,g.rulesVersion)>0?'racePenalty':'noPenalty',{p:q.points,h:C.wrongCost(g.mode,q,g.rulesVersion)}))}</span><div class="row">${reveal&&q.type==='choice'?B('inspect',t('viewOptions'),'small',`data-qid="${e(q.id)}" data-pack="${e(g.pack.id)}"`,'card'):''}${(cur.phase==='answer'||cur.phase==='judge'||cur.phase==='scored')?B('void-question',t('voidQuestion'),'small','','cross'):''}${cur.phase==='answer'?B('reveal',t(g.rulesVersion>=5&&all?(cur.collectiveReady?'reveal':'readyToReveal'):'reveal'),'primary',revealBlock(g,q,cur)?'disabled':'','eye'):cur.phase==='judge'?B('commit',t('commit'),'primary',canCommit()?'':'disabled','check'):`${canEditJudgment(g,q,cur)?B('edit',t('editJudgment'),'small','','refresh'):''}${B('next',t('next'),'primary','','arrow')}`}</div></div>`;
+      <div class="question-bottom"><span class="hint">${e(t(C.wrongCost(g.mode,q,g.rulesVersion)>0?'racePenalty':'noPenalty',{p:q.points,h:C.wrongCost(g.mode,q,g.rulesVersion)}))}</span><div class="row">${reveal&&q.type==='choice'?B('inspect',t('viewOptions'),'small',`data-qid="${e(q.id)}" data-pack="${e(g.pack.id)}"`,'card'):''}${(cur.phase==='answer'||cur.phase==='judge'||cur.phase==='scored')?B('void-question',t('voidQuestion'),'small','','cross'):''}${cur.phase==='answer'?B('reveal',t(g.rulesVersion>=5&&all?(cur.collectiveReady?'reveal':'readyToReveal'):'reveal'),'primary',revealBlock(g,q,cur)?'disabled':'','eye'):cur.phase==='judge'?B('commit',t('commit'),'primary',canCommit()?'':'disabled','check'):`${canEditJudgment(g,q,cur)?B('edit',t('editJudgment'),'small','','refresh'):''}${B('next',t(roundDue(g)?'viewResults':'next'),'primary','','arrow')}`}</div></div>`;
   }
 
   function targets() {
@@ -4593,8 +5228,10 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   function openModal(model){
     tasks.invalidate();modalRevision++;Motion.cancel(dialog);modalClosing=false;
     if(!state.modal&&modalLayer.hidden)lastFocus=rememberFocus();
+    questionMedia?.pause();
     state.modal=model;modalLayer.hidden=false;syncInteractivity();renderDialog(true);
-    dialog.querySelector('button,a,input')?.focus({preventScroll:true});
+    const initial=model.type==='finish-round'?'.dialog-actions button':'button,a,input';
+    dialog.querySelector(initial)?.focus({preventScroll:true});
     void Motion.play(dialog,[{transform:'translateY(22px)'},{transform:'translateY(0)'}],{duration:180,reduced:reduced()});
   }
   function localLibrarySummary() {
@@ -4602,8 +5239,16 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     return (localLibrary?.entries || []).map(entry => `<div class="setting-row"><span><strong>${e(entry.name || entry.id || t('localBank'))}</strong><small>${e(status(entry))}${entry.pack?.questions ? ' · ' + e(t('bankQuestionCount',{n:entry.pack.questions.length})) : ''}${entry.path ? ' · ' + e(entry.path) : ''}</small></span>${B('desktop-remove',entry.status==='loaded'?t('forgetBank'):t('cancelLoad'),'small',`data-bank-id="${e(entry.id)}"`,'cross')}</div>`).join('');
   }
   async function updateLocalLibrary(next) {
+    indexMedia(next);
     localLibrary = next; composite = BankLibrary.compose(builtins, localLibrary, C, Archive);
-    if (composite.pack) { packs = [composite.pack]; state.activePack = composite.pack.id; state.setup.questionCount = normalizeRoundChoice(composite.pack, state.setup.questionCount); }
+    if (composite.pack) {
+      // The embedded media fixture is independent of the desktop library;
+      // rebuilding the composite must not make its picker entry disappear.
+      const keepMedia = state.activePack === 'media-test';
+      packs = [composite.pack, ...(embeddedMediaPack ? [embeddedMediaPack] : [])];
+      state.activePack = keepMedia && embeddedMediaPack ? embeddedMediaPack.id : composite.pack.id;
+      state.setup.questionCount = normalizeRoundChoice(getPack(), state.setup.questionCount);
+    }
     refresh(); toast(t('libraryUpdated',{n:composite?.pack?.questions?.length||0}), 5000);
   }
   async function selectLocalBanks(mode) {
@@ -4620,6 +5265,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     } finally { bankBusy=false; }
   }
   function bankErrorKey(code) {
+    if(/^(media|package|invalid-package|missing-bank|compression|hash-)/.test(code||''))return 'bankMediaError';
     const keys = {
       'library-limit':'bankLibraryTooLarge', 'path-limit':'bankLibraryTooLarge',
       'file-size':'bankFileTooLarge', 'question-limit':'bankQuestionLimit',
@@ -4640,6 +5286,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   function closeModal(immediate=false){
     if(!state.modal&&!modalClosing)return;
     tasks.invalidate();const revision=++modalRevision,previousFocus=lastFocus;
+    previewMedia?.close();
     state.modal=null;modalClosing=!immediate;Motion.cancel(dialog);syncInteractivity();
     const finish=()=>{
       if(revision!==modalRevision)return;
@@ -4652,6 +5299,24 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   }
 
   function confirmModal(title,desc,callback,danger=false,confirmLabel='confirm',params={}) { openModal({type:'confirm',title,desc,callback,danger,confirmLabel,params}); }
+  function roundDue(g) {
+    return g.mode==='turns'&&Number.isInteger(g.finishAfterRound)&&activeHistory(g).length>=g.finishAfterRound;
+  }
+  function finishNow(game) {
+    return go('results',()=>{Clock.finish(game);game.current=null;game.finishAfterRound=null;state.resultHistoryId=null;audio.play('finish');});
+  }
+  function turnFinishStatus(game) {
+    if (!game||game.mode!=='turns') return null;
+    const count=activeHistory(game).length, size=game.players.length, remainder=count%size;
+    if (!remainder) return {remaining:0,names:[],target:count};
+    const names=Array.from({length:size-remainder},(_,i)=>game.players[(count+i)%size]);
+    return {remaining:names.length,names,target:count+names.length};
+  }
+  function openFinishModal(game) {
+    const status=turnFinishStatus(game);
+    if (!status||status.remaining===0) return confirmModal('finishTitle','finishDesc',()=>finishNow(game),false,'confirmFinishGame');
+    openModal({type:'finish-round',status,game});
+  }
   function renderDialog(opening=false) {
     const m=state.modal;if(!m)return;
     const focus=!opening&&dialog.contains(document.activeElement)?rememberFocus():null;
@@ -4674,7 +5339,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       if(total>1)actions=modalPages(m,total);
     }
     if(m.type==='settings') {
-      title=t('settingsTitle');const aboutAnchor=state.lang==='en'?'en':state.lang==='zh-Hant'?'tc':'sc';actions=`<a class="btn small" href="README.html#${aboutAnchor}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>${bankProvider?`<div class="setting-row"><strong>${e(t('localBanks'))}</strong>${B('local-banks',t('manageLocalBanks'),'small','','book')}</div>`:''}`;
+      title=t('settingsTitle')+(window.NEO_APP_VERSION?' · '+window.NEO_APP_VERSION:'');const aboutAnchor=state.lang==='en'?'en':state.lang==='zh-Hant'?'tc':'sc';actions=`<a class="btn small" href="README.html#${aboutAnchor}" target="_blank" rel="noopener">${icon('help')}${e(t('about'))}</a>`;body=`${[['sfx','effects'],['music','music'],['reduced','motion']].map(([key,label])=>`<div class="setting-row"><strong>${e(t(label))}</strong><button class="toggle" data-action="setting" data-setting="${key}" role="switch" aria-checked="${state.prefs[key]}" aria-label="${e(t(label))}">${e(t(state.prefs[key]?'enabled':'disabled'))}</button></div>`).join('')}<div class="setting-row"><strong>${e(t('hiddenTitle'))}</strong>${B('hidden-library',t('viewRestore'),'small','','eye')}</div>${bankProvider?`<div class="setting-row"><strong>${e(t('localBanks'))}</strong>${B('local-banks',t('manageLocalBanks'),'small','','book')}</div>`:''}`;
     }
     if(m.type==='desktop-library') { title=t('localBanks'); body=`<p>${e(t('localBanksDesc'))}</p><div class="row">${B('desktop-merge',t('addMerge'),'primary small','','upload')}${B('desktop-replace',t('replaceBanks'),'small','','upload')}${B('desktop-refresh',t('refreshBanks'),'small','','refresh')}${B('desktop-reset',t('restoreDefault'),'small','','refresh')}</div><p>${e(t('bankTotalCount',{n:composite?.pack?.questions?.length||0}))}</p>${localLibrarySummary()||`<p>${e(t('noLocalBanks'))}</p>`}`; actions=B('close-modal',t('close')); }
     if(m.type==='hide') {
@@ -4686,11 +5351,19 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       if(!source){closeModal(true);return;}
       const level=C.levels(source).includes(m.level)?m.level:C.levels(source)[0],q=C.variant(source,level);
       wide=true;title=`${q.points} ${t('points')} · ${t(q.type)}`;
-      body=`<div class="inspect-formats">${C.levels(source).map(n=>B('inspect-format',`${t(n>4?'open':'choice')} · ${C.variant(source,n).points}`,n===level?'small primary':'small',`data-level="${n}" data-question-type="${n>4?'open':'choice'}" aria-pressed="${n===level}"`)).join('')}</div><section class="question-panel">${triplePrompt(q)}</section>${optionsView(q,null,false,true)}${q.type==='open'?tripleAnswer(q):''}`;
+      body=`<div class="inspect-formats">${C.levels(source).map(n=>B('inspect-format',`${t(n>4?'open':'choice')} · ${C.variant(source,n).points}`,n===level?'small primary':'small',`data-level="${n}" data-question-type="${n>4?'open':'choice'}" aria-pressed="${n===level}"`)).join('')}</div><section class="question-panel">${questionBody(q)}</section>${optionsView(q,null,false,true)}${q.type==='open'?tripleAnswer(q):''}`;
       actions=(isHidden(m.packId,m.qid)?B('restore',t('restore'),'primary small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'refresh'):B('hide',t('remove'),'small',`data-pack="${e(m.packId)}" data-qid="${e(m.qid)}"`,'eye'));
     }
     if(m.type==='confirm') {
       title=t(m.title,m.params||{});body=`<p>${e(t(m.desc,m.params||{}))}</p>`;actions=B('close-modal',t('cancel'))+B('modal-confirm',t(m.confirmLabel||'confirm',m.params||{}),m.danger?'danger':'primary');
+    }
+    if(m.type==='finish-round') {
+      title=t('finishRoundPendingTitle');
+      body=`<p>${e(t('finishRoundPendingDesc',{remaining:m.status.remaining,names:m.status.names.join(state.lang==='en'?', ':'、')}))}</p>`;
+      const pending=Number.isInteger(m.game.finishAfterRound);
+      const canComplete=remaining(m.game).length>=m.status.remaining;
+      actions=B('close-modal',t('cancel'))+(pending?B('finish-round-cancel',t('cancelFinish')):B('finish-round-after',t('finishRoundAfter'),'primary',canComplete?'':'disabled'))+B('finish-now',t('finishNow'),'danger');
+      if(!canComplete)body+='<p class="notice">'+e(t('finishRoundNoCandidates'))+'</p>';
     }
     if(m.type==='error') {
       title=t('importFail');body=`<p>${e(t('importFailDesc'))}</p><div class="error-list">${m.errors.slice((m.page||0)*5,(m.page||0)*5+5).map(error=>`<p><code>${e(error.path)}</code><br>${e(error.key?t(error.key,error.params||{}):(error.message||t('error'+error.code.charAt(0).toUpperCase()+error.code.slice(1))))}</p>`).join('')}</div>`;
@@ -4704,7 +5377,10 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       actions=modalPages(m,total)+B('import',t('importPack'),'small','','upload');
     }
     dialog.className = (wide?'wide ':'')+'modal-'+m.type;
-    dialog.innerHTML=`<div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>${B('close-modal','','small icon',`aria-label="${e(t('close'))}"`,'cross')}</div><div class="dialog-body">${body}</div>${actions?`<div class="dialog-actions">${actions}</div>`:''}`;
+    const dialogHTML=`<div class="dialog-head"><h2 id="dialog-title">${e(title)}</h2>${B('close-modal','','small icon',`aria-label="${e(t('close'))}"`,'cross')}</div><div class="dialog-body">${body}</div>${actions?`<div class="dialog-actions">${actions}</div>`:''}`;
+    const source=m.type==='inspect'?findQuestionSource(m.packId,m.qid):null;
+    if(previewMedia)previewMedia.render(dialog,dialogHTML,mediaSource(source,true));
+    else dialog.innerHTML=dialogHTML;
     layoutFlows(dialog);
     syncKeyboard();
     if(!samePage)dialog.scrollTop=0;
@@ -4744,7 +5420,7 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   }
   function startGame() {return tasks.run(async()=>{
     const pack=getPack(),count=normalizeRoundChoice(pack,state.setup.questionCount);
-    if(count<1||(state.setup.mode!=='turns'&&count<12)){toast(t('needTwelve'));return;}
+    if(count<1||(state.setup.mode!=='turns'&&count<12&&getPack()?.id!=='media-test')){toast(t('needTwelve'));return;}
     const plan=roundPlan(pack,count);
     if(!plan.feasible){toast(t(bankProvider && localLibrary?.mode==='replace' ? 'balanceUnavailableMerge' : 'balanceUnavailable'),7000);return;}
     const players=state.setup.names.slice(0,state.setup.count).map((n,i)=>Names.normalize(n,true)||t('player',{n:i+1}));
@@ -4818,9 +5494,10 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     const g=state.game;
     if (!g) return go('home');
     state.resultHistoryId=null;const finished=remaining(g).length===0;
-    return go(finished?'results':'board',()=>{
+    const targetReached=roundDue(g);
+    return go(finished||targetReached?'results':'board',()=>{
       g.current=null;
-      if(finished){Clock.finish(g);audio.play('finish');}
+      if(finished||targetReached){g.finishAfterRound=null;Clock.finish(g);audio.play('finish');}
     });
   }
   async function hideQuestion(packId,qid) {
@@ -4845,7 +5522,10 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
   }
   function downloadJSON(data,name) {
     const blob=new Blob([JSON.stringify(data,null,Array.isArray(data?.questions)?0:2)+'\n'],{type:'application/json;charset=utf-8'});
-    if(typeof Desktop!=='undefined'&&Desktop) return saveDesktopExport(blob,name);
+    return downloadBlob(blob,name);
+  }
+  function downloadBlob(blob,name) {
+    if(Desktop)return saveDesktopExport(blob,name);
     if(window.NeoDownload)return window.NeoDownload(blob,name);
     const url=URL.createObjectURL(blob);
     const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -4964,7 +5644,11 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     }
     if(a==='answerer'&&cur?.phase==='answer'&&C.isRace(g.mode,q)){
       const player=Number(target.dataset.player);
-      if(!Number.isInteger(player)||player<0||player>=g.players.length||cur.answerer===player)return;
+      if(!Number.isInteger(player)||player<0||player>=g.players.length)return;
+      if(cur.answerer===player){
+        cur.answerer=null;cur.selected=null;
+        return refresh(`[data-action="answerer"][data-player="${player}"]`);
+      }
       cur.answerer=player;
       return refresh(`[data-action="answerer"][data-player="${player}"]`);
     }
@@ -4990,7 +5674,19 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
       cur.phase='judge';refresh();return;
     }
     if(a==='next')return returnToBoard();
-    if(a==='finish')return confirmModal('finishTitle','finishDesc',()=>go('results',()=>{Clock.finish(g);g.current=null;state.resultHistoryId=null;audio.play('finish');}),false,'confirmFinishGame');
+    if(a==='finish')return openFinishModal(g);
+    if(a==='finish-round-cancel'){
+      if(state.modal?.type!=='finish-round')return;
+      state.modal.game.finishAfterRound=null;
+      closeModal(true);return refresh();
+    }
+    if(a==='finish-now'&&state.modal?.type==='finish-round'){const game=state.modal.game;closeModal(true);return finishNow(game);}
+    if(a==='finish-round-after'&&state.modal?.type==='finish-round'){
+      const game=state.modal.game;
+      if(remaining(game).length<state.modal.status.remaining)return;
+      game.finishAfterRound=state.modal.status.target;closeModal(true);
+      return refresh();
+    }
     if(a==='hide'||a==='inspect')return openModal({type:a,packId:target.dataset.pack,qid:target.dataset.qid});
     if(a==='inspect-format'&&state.modal?.type==='inspect'){state.modal.level=Number(target.dataset.level);return renderDialog();}
     if(a==='confirm-hide'){const m=state.modal;return hideQuestion(m.packId,m.qid);}
@@ -4998,7 +5694,13 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     if(a==='close-modal')return closeModal();
     if(a==='modal-confirm'&&state.modal?.type==='confirm'){const cb=state.modal.callback;closeModal(true);return cb();}
     if(a==='import'){if(bankProvider)return selectLocalBanks('merge');$('#pack-input').click();return;}
-    if(a==='export-pack'){const p=clone(getPack());return downloadJSON(p,builtins.some(b=>b.id===p.id)?'question-bank.json':p.id+'.json');}
+    if(a==='export-pack')return tasks.run(async()=>{
+      const pack=getPack();
+      if(!pack.questions.some(q=>q.media))return downloadJSON(pack,builtins.some(b=>b.id===pack.id)?'question-bank.json':pack.id+'.json');
+      const bytes=await BankLibrary.exportMedia(pack,localAssets,window.NeoMediaPack,C,Archive);
+      if(!bytes){toast(t('mediaExportMissing'),7000);return;}
+      return downloadBlob(new Blob([bytes],{type:'application/zip'}),'quiz-party-media.zip');
+    });
     if(a==='export-deletions')return downloadJSON({schemaVersion:1,kind:'partyquiz-hidden',exportedAt:new Date().toISOString(),hidden:Object.values(state.hidden)},'question-hidden.json');
     if(a==='import-deletions'){$('#deletions-input').click();return;}
     if(a==='export-save'){
@@ -5021,7 +5723,19 @@ const api={render,lineChart,barChart,durationText,axis,colors:COLORS};root.NeoRe
     try {
       if(file.size>32*1024*1024)throw ImportErrors.makeError('saveFileLarge');
       const saved=await ImportErrors.readJsonFile(file);if(!tasks.isCurrent(token))return;
-      const checked=Archive.inspectSave(saved,knownPacks(saved?.questionPack),C);
+      const ref=saved?.questionPack;
+      const mediaSave=Array.isArray(ref?.mediaBanks)&&Array.isArray(ref.media);
+      const showBankError=key=>{
+        const banks=ref.mediaBanks.slice(0,32).map(b=>[b?.title?.[state.lang]||b?.id,b?.version].filter(v=>typeof v==='string').join(' ')).join(' · ');
+        return openModal({type:'error',errors:[{path:file.name,message:t(key,{banks})}]});
+      };
+      if(mediaSave&&ref.media.some(m=>!localAssets.has(m?.sha256)))return showBankError('mediaSaveMissing');
+      let checked;
+      try {checked=Archive.inspectSave(saved,knownPacks(ref),C);}
+      catch(error){
+        if(mediaSave&&['savePackMissing','savePackVersionMismatch','savePackContentMismatch'].includes(error.code))return showBankError('mediaSaveMismatch');
+        throw error;
+      }
       const apply=()=>tasks.run(async()=>{
         if(!await retainGamePack(checked.game.pack))return;
         const incoming=[...checked.resultsHistory];
